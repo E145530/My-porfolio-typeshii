@@ -292,54 +292,54 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 @media (prefers-reduced-motion:reduce){html[data-theme=neon] #planet::before,html[data-theme=neon] #planet::after{animation:none}}
 /* life updates (home) */
 #updates[hidden]{display:none}
-:is(#updates,#all-updates) p{white-space:pre-line;overflow-wrap:anywhere}
-:is(#updates,#all-updates) li:has(.head){padding:0}
-:is(#updates,#all-updates) .head{display:block;width:100%;position:relative;padding:18px 48px 14px 20px;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer}
-:is(#updates,#all-updates) .head::after{content:"+";position:absolute;right:20px;top:50%;translate:0 -50%;font:300 24px var(--sans);color:var(--accent)}
-:is(#updates,#all-updates) li.open .head::after{content:"\2212"}
-:is(#updates,#all-updates) .head:focus-visible{outline:1px solid var(--accent);outline-offset:-2px;border-radius:18px}
-:is(#updates,#all-updates) .name{display:block;font:400 18px var(--sans);margin-top:8px}
-:is(#updates,#all-updates) .thumb{position:relative;margin:0 14px 14px;cursor:pointer}
-:is(#updates,#all-updates) .thumb:empty,:is(#updates,#all-updates) li.open .thumb{display:none}
-:is(#updates,#all-updates) .thumb img,:is(#updates,#all-updates) .thumb video{display:block;width:100%;height:auto;min-height:60px;border-radius:12px;pointer-events:none;background:#111}
-:is(#updates,#all-updates) .count{position:absolute;right:10px;bottom:10px;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.7);color:#fff;font:400 13px var(--sans)}
-:is(#updates,#all-updates) .more{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
-:is(#updates,#all-updates) .more[hidden]{display:none}
-:is(#updates,#all-updates) .more p{padding:0 6px}
-:is(#updates,#all-updates) .more img,:is(#updates,#all-updates) .more video{width:100%;max-height:70svh;object-fit:contain;border-radius:12px}
-:is(#updates,#all-updates) .more video{min-height:180px}
-:is(#updates,#all-updates) li>.tune{margin:0 14px 14px}
-:is(#updates,#all-updates) .tune{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:99px;border:1px solid var(--line);background:var(--glass)}
-:is(#updates,#all-updates) .go{flex:none;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;background:var(--accent);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .2s}
-:is(#updates,#all-updates) .go:active{transform:scale(.92)}
-:is(#updates,#all-updates) .go svg{width:24px;height:24px;fill:currentColor}
-:is(#updates,#all-updates) .mid{flex:1;min-width:0}
-:is(#updates,#all-updates) .top{display:flex;align-items:center;gap:8px;font:300 12px var(--sans);color:var(--muted)}
-:is(#updates,#all-updates) .time{margin-left:auto;font-variant-numeric:tabular-nums}
-:is(#updates,#all-updates) .eq{display:flex;align-items:flex-end;gap:2px;height:12px}
-:is(#updates,#all-updates) .eq i{width:3px;height:4px;border-radius:2px;background:var(--accent)}
-:is(#updates,#all-updates) .tune.on .eq i{animation:eq .8s ease-in-out infinite alternate}
-:is(#updates,#all-updates) .eq i:nth-child(2){animation-delay:-.5s!important}:is(#updates,#all-updates) .eq i:nth-child(3){animation-delay:-.25s!important}:is(#updates,#all-updates) .eq i:nth-child(4){animation-delay:-.65s!important}
+#updates p{white-space:pre-line;overflow-wrap:anywhere}
+#updates li:has(.head){padding:0}
+#updates .head{display:block;width:100%;position:relative;padding:18px 48px 14px 20px;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer}
+#updates .head::after{content:"+";position:absolute;right:20px;top:50%;translate:0 -50%;font:300 24px var(--sans);color:var(--accent)}
+#updates li.open .head::after{content:"\2212"}
+#updates .head:focus-visible{outline:1px solid var(--accent);outline-offset:-2px;border-radius:18px}
+#updates .name{display:block;font:400 18px var(--sans);margin-top:8px}
+#updates .thumb{position:relative;margin:0 14px 14px;cursor:pointer}
+#updates .thumb:empty,#updates li.open .thumb{display:none}
+#updates .thumb img,#updates .thumb video{display:block;width:100%;height:auto;min-height:60px;border-radius:12px;pointer-events:none;background:#111}
+#updates .count{position:absolute;right:10px;bottom:10px;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.7);color:#fff;font:400 13px var(--sans)}
+#updates .more{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
+#updates .more[hidden]{display:none}
+#updates .more p{padding:0 6px}
+#updates .more img,#updates .more video{width:100%;max-height:70svh;object-fit:contain;border-radius:12px}
+#updates .more video{min-height:180px}
+#updates li>.tune{margin:0 14px 14px}
+#updates .tune{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:99px;border:1px solid var(--line);background:var(--glass)}
+#updates .go{flex:none;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;background:var(--accent);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 16px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .2s}
+#updates .go:active{transform:scale(.92)}
+#updates .go svg{width:24px;height:24px;fill:currentColor}
+#updates .mid{flex:1;min-width:0}
+#updates .top{display:flex;align-items:center;gap:8px;font:300 12px var(--sans);color:var(--muted)}
+#updates .time{margin-left:auto;font-variant-numeric:tabular-nums}
+#updates .eq{display:flex;align-items:flex-end;gap:2px;height:12px}
+#updates .eq i{width:3px;height:4px;border-radius:2px;background:var(--accent)}
+#updates .tune.on .eq i{animation:eq .8s ease-in-out infinite alternate}
+#updates .eq i:nth-child(2){animation-delay:-.5s!important}#updates .eq i:nth-child(3){animation-delay:-.25s!important}#updates .eq i:nth-child(4){animation-delay:-.65s!important}
 @keyframes eq{to{height:12px}}
-:is(#updates,#all-updates) input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;display:block}
-:is(#updates,#all-updates) input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
-:is(#updates,#all-updates) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--fg)}
-:is(#updates,#all-updates) input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--line)}
-:is(#updates,#all-updates) input[type=range]::-moz-range-progress{height:4px;background:var(--accent)}
-:is(#updates,#all-updates) input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--fg)}
+#updates input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:transparent;cursor:pointer;display:block}
+#updates input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+#updates input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--fg)}
+#updates input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--line)}
+#updates input[type=range]::-moz-range-progress{height:4px;background:var(--accent)}
+#updates input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--fg)}
 #updates{width:min(560px,100% - 32px);margin-top:14svh;opacity:0;transform:translateY(12px)}
 body.entered #updates{animation:rise 1s ease 2.2s forwards}
 body.intro-done #updates{animation:none;opacity:1;transform:none}
-:is(#updates,#all-updates) li{transition:border-color .3s ease,background-color .3s ease,box-shadow .3s ease,transform .3s ease}
-:is(#updates,#all-updates) li:hover,:is(#updates,#all-updates) li.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-:is(#updates,#all-updates) li.open{box-shadow:0 0 24px color-mix(in srgb,var(--accent) 14%,transparent)}
-:is(#updates,#all-updates) .head::after{transition:transform .3s ease,opacity .2s ease}
-:is(#updates,#all-updates) .thumb img,:is(#updates,#all-updates) .thumb video{transition:transform .5s ease,opacity .5s ease}
-:is(#updates,#all-updates) .thumb:hover img,:is(#updates,#all-updates) .thumb:hover video{transform:scale(1.02)}
-:is(#updates,#all-updates) .more{overflow:hidden}
-:is(#updates,#all-updates) li.in{animation:upIn .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--base,0s) + var(--i,0)*.14s)}
+#updates li{transition:border-color .3s ease,background-color .3s ease,box-shadow .3s ease,transform .3s ease}
+#updates li:hover,#updates li.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+#updates li.open{box-shadow:0 0 24px color-mix(in srgb,var(--accent) 14%,transparent)}
+#updates .head::after{transition:transform .3s ease,opacity .2s ease}
+#updates .thumb img,#updates .thumb video{transition:transform .5s ease,opacity .5s ease}
+#updates .thumb:hover img,#updates .thumb:hover video{transform:scale(1.02)}
+#updates .more{overflow:hidden}
+#updates li.in{animation:upIn .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--base,0s) + var(--i,0)*.14s)}
 @keyframes upIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){:is(#updates,#all-updates) li.in{animation:none}:is(#updates,#all-updates) .thumb:hover img,:is(#updates,#all-updates) .thumb:hover video{transform:none}}
+@media (prefers-reduced-motion:reduce){#updates li.in{animation:none}#updates .thumb:hover img,#updates .thumb:hover video{transform:none}}
 /* show / hide the whole feed */
 #updates{transition:margin-top .8s cubic-bezier(.77,0,.18,1)}
 #updates-toggle{display:flex;align-items:center;gap:10px;margin:0 auto;padding:12px 22px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:400 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:border-color .3s ease,transform .2s ease}
@@ -349,7 +349,6 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
 #updates-toggle svg{width:14px;height:14px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
 #updates-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
 #updates-feed{margin-top:20px}
-#updates-feed[hidden]{display:none}
 /* feed open: the looping logo fades out and its space is given to the feed */
 body.feed-open #sig{opacity:0;pointer-events:none}
 body.feed-fx #sig{transition:opacity .45s ease .7s!important} /* closing: fades back in once the layout has settled */
@@ -362,27 +361,22 @@ body.feed-fx #home .hi{transition-delay:0s}
 body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #updates{transition-delay:.3s}
 @media (prefers-reduced-motion:reduce){body.feed-fx #sig,body.feed-fx.feed-open #sig{transition-duration:.01s!important;transition-delay:0s!important}body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #updates{transition-delay:0s}}
 #updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:14px}
-:is(#updates,#all-updates) ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
-:is(#updates,#all-updates) li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
-:is(#updates,#all-updates) .when{display:block;color:var(--accent);font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase}
-:is(#updates,#all-updates) h3{font:400 18px var(--sans);margin:8px 0 4px}
-:is(#updates,#all-updates) p{max-width:none;font-size:15px}
-/* "see all" link + the all-updates page */
-#updates .all-link{display:flex;align-items:center;justify-content:center;gap:10px;width:max-content;margin:18px auto 0;padding:12px 22px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);text-decoration:none;font:400 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:border-color .3s ease,transform .2s ease}
-#updates .all-link[hidden]{display:none}
-#updates .all-link:hover,#all-pager a.pg:hover,#all-updates .back:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
-#updates .all-link:active,#all-pager a.pg:active{transform:scale(.96)}
-#updates .all-link:focus-visible,#all-pager .pg:focus-visible,#all-updates .back:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
-#updates .all-link svg{width:14px;height:14px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#all-updates{max-width:620px;width:100%;padding:100px 16px 60px;justify-content:flex-start}
-#all-updates .back{align-self:flex-end;margin-bottom:18px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);text-decoration:none;font:400 12px var(--sans);letter-spacing:.14em;text-transform:uppercase;transition:border-color .3s ease}
-#all-updates h2{text-align:center;margin-bottom:8px}
-#all-updates #all-sub{text-align:center;margin:0 auto 22px;font:300 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-#all-pager{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:28px}
-#all-pager .pg{min-width:40px;height:40px;padding:0 12px;display:grid;place-items:center;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);text-decoration:none;font:400 14px var(--sans);transition:border-color .3s ease,background-color .3s ease,transform .2s ease}
-#all-pager .cur{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-#all-pager .off{opacity:.35}
-#all-pager .gap{min-width:0;padding:0 2px;border:0;background:none;color:var(--muted)}
+#updates ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+#updates li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
+#updates .when{display:block;color:var(--accent);font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase}
+#updates h3{font:400 18px var(--sans);margin:8px 0 4px}
+#updates p{max-width:none;font-size:15px}
+/* pager under the expanded feed */
+#updates-toggle[hidden],#updates-pager[hidden],#updates-count[hidden]{display:none}
+#updates-pager{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin-top:24px}
+#updates-pager .pg{min-width:40px;height:40px;padding:0 12px;display:grid;place-items:center;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:400 14px var(--sans);cursor:pointer;transition:border-color .3s ease,background-color .3s ease,transform .2s ease}
+#updates-pager button.pg:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+#updates-pager button.pg:active{transform:scale(.94)}
+#updates-pager .pg:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+#updates-pager .cur{background:var(--accent);border-color:var(--accent);color:var(--bg);cursor:default}
+#updates-pager .off{opacity:.35;cursor:default}
+#updates-pager .gap{min-width:0;padding:0 2px;border:0;background:none;color:var(--muted);cursor:default}
+#updates #updates-count{text-align:center;margin:14px auto 0;font:300 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -422,8 +416,8 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     <div class="hi">Hi, I'm Glazy Kid</div>
     <section id="updates" aria-labelledby="updates-title">
       <h2 id="updates-title">Life Updates</h2>
-      <button type="button" id="updates-toggle" aria-expanded="false" aria-controls="updates-feed"><span>Show updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-      <div id="updates-feed" hidden>
+      <button type="button" id="updates-toggle" aria-expanded="false" aria-controls="updates-feed" hidden><span>Show all updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+      <div id="updates-feed">
       <!-- Placeholders: replaced by your published updates once config.js is filled in. -->
       <ol>
       <li>
@@ -442,16 +436,10 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
         <p>Add something you want people to know.</p>
       </li>
       </ol>
-      <a class="all-link" id="all-link" href="#/updates" hidden><span>See all updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <nav id="updates-pager" aria-label="Life update pages" hidden></nav>
+      <p id="updates-count" aria-live="polite" hidden></p>
       </div>
     </section>
-  </section>
-  <section id="all-updates" class="page view" data-route="updates" aria-labelledby="all-title">
-    <a class="back" href="#/">&larr; Home</a>
-    <h2 id="all-title">All Life Updates</h2>
-    <p id="all-sub" aria-live="polite"></p>
-    <ol id="all-list"></ol>
-    <nav id="all-pager" aria-label="Life update pages"></nav>
   </section>
   <footer>© 2026 THE GLAZY KIDS</footer>
 </main>
@@ -588,7 +576,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 
   /* Phase 1: routes, dock, themes */
   var R=[['home','Home','⌂'],['music','Music','♪'],['socials','Socials','✦'],['info','Info','▣'],['identity','Identity','◈'],['projects','Projects','❏'],['style','Style','◐'],['map','Map','◎'],['devices','Devices','▭']];
-  var T={music:['Favourite Music','A glass record player, spinning soon.',4],socials:['Socials','Cards fan out here, one platform at a time.',3],info:['Information Card','Who I am, until the glitch says otherwise.',3],identity:['Other Identities','Dzmaa and DaaEmorTion, foil and all.',3],projects:['Projects','A desk folder, closed for now.',3],style:['Style','Pick a mood. The whole room follows.',6],map:['Photography Map','Pins on a map, one frame at a time.',4],devices:['Current Devices','The gadgets on the shelf.',4],updates:['All Life Updates','',0]};
+  var T={music:['Favourite Music','A glass record player, spinning soon.',4],socials:['Socials','Cards fan out here, one platform at a time.',3],info:['Information Card','Who I am, until the glitch says otherwise.',3],identity:['Other Identities','Dzmaa and DaaEmorTion, foil and all.',3],projects:['Projects','A desk folder, closed for now.',3],style:['Style','Pick a mood. The whole room follows.',6],map:['Photography Map','Pins on a map, one frame at a time.',4],devices:['Current Devices','The gadgets on the shelf.',4]};
   var TH=[['oled','OLED Black and White','#000','#fff'],['midnight','Midnight Glass','#04070f','#5ee1ff'],['sakura','Sakura Dusk','#170d12','#ff9ec1'],['neon','Neon Glitch','#05020a','#c6ff3d'],['paper','Paper and Ink','#f1ece1','#b3412f'],['golden','Golden Hour','#120a03','#ffb347'],['terminal','Terminal','#020a04','#39ff6e']];
   var mainEl=document.querySelector('main'),foot=document.querySelector('footer'),dock=document.querySelector('.bar');
   function href(r){return '#/'+(r==='home'?'':r)}
@@ -599,10 +587,10 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   R.filter(function(r){return !/^(music|socials|info|identity)$/.test(r[0])}).forEach(function(r,i){var a=document.createElement('a');a.href=href(r[0]);a.dataset.r=r[0];a.textContent=r[1];a.style.animationDelay=(.95+i*.12)+'s';bar.appendChild(a)});
   document.addEventListener('animationend',function(e){if(e.animationName==='rise'&&e.target.classList&&e.target.classList.contains('hi'))document.body.classList.add('intro-done')});
   function route(){
-    var h=(location.hash.replace(/^#\/?/,'')||'home').split('/')[0];if(!T[h])h='home';
+    var h=location.hash.replace(/^#\/?/,'')||'home';if(!T[h])h='home';
     B.dataset.route=h;
     document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.dataset.route===h)});
-    document.querySelectorAll('#dock a,.bar a').forEach(function(a){if(a.dataset.r===(h==='updates'?'home':h))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    document.querySelectorAll('#dock a,.bar a').forEach(function(a){if(a.dataset.r===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
     var cur=bar.querySelector('a[aria-current]');if(cur&&bar.scrollTo)bar.scrollTo({left:Math.max(0,cur.offsetLeft-70),behavior:'smooth'});
     window.scrollTo(0,0);
     if(h==='home'&&B.classList.contains('entered'))requestAnimationFrame(place);
@@ -771,45 +759,14 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     document.getElementById('updates').addEventListener('animationend',later);
     setTimeout(update,300);
   }
-  /* button: show / hide the whole feed; the looping logo steps aside while it is open */
-  (function(){
-    var feed=document.getElementById('updates-feed'),tog=document.getElementById('updates-toggle');
-    if(!feed||!tog)return;
-    var B=document.body,lab=tog.querySelector('span'),fxT,anim,reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    function track(ms){var t0=performance.now();(function f(t){if(window.gkPlace)window.gkPlace();if(t-t0<ms)requestAnimationFrame(f)})(t0)}
-    function settle(){window.dispatchEvent(new Event('scroll'))} /* lets the autoplay re-check what is on screen */
-    tog.onclick=function(){
-      var open=feed.hidden;
-      tog.setAttribute('aria-expanded',open);lab.textContent=open?'Hide updates':'Show updates';
-      B.classList.add('feed-fx');clearTimeout(fxT);fxT=setTimeout(function(){B.classList.remove('feed-fx')},1800);
-      if(anim){anim.cancel();anim=null;feed.style.overflow=''}
-      if(open){
-        var home=document.getElementById('home'),sg=document.getElementById('sig');
-        if(home&&home.classList.contains('orbiting')&&sg)sg.click(); /* close the quick-link orbit first */
-        B.classList.add('feed-open');feed.hidden=false;
-        if(!reduce&&feed.animate){
-          feed.style.overflow='hidden';
-          anim=feed.animate([{height:'0px',opacity:0},{height:feed.scrollHeight+'px',opacity:1}],{duration:600,delay:300,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'});
-          anim.onfinish=function(){anim=null;feed.style.overflow='';settle()};
-        }else settle();
-      }else{
-        B.classList.remove('feed-open');
-        if(!reduce&&feed.animate){
-          feed.style.overflow='hidden';
-          anim=feed.animate([{height:feed.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:450,easing:'cubic-bezier(.4,0,.2,1)'});
-          anim.onfinish=function(){anim=null;feed.style.overflow='';feed.hidden=true;settle()};
-        }else{feed.hidden=true;settle()}
-      }
-      track(1700);
-    };
-  })();
   if(!C.url||!C.key||!box)return; /* not set up yet: keep the placeholders */
-  var list=box.querySelector('ol'),allLink=document.getElementById('all-link');box.hidden=true;list.textContent='';
+  var list=box.querySelector('ol'),tog=document.getElementById('updates-toggle'),pager=document.getElementById('updates-pager'),count=document.getElementById('updates-count');
+  box.hidden=true;list.textContent='';
   var API=C.url.replace(/\/$/,''),base=API+'/storage/v1/object/public/updates-media/';
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
-  /* one update card, used by the home feed and by the all-updates page */
-  function buildCard(u,idx){
-      var li=el('li','in');li.style.setProperty('--i',idx);li.style.setProperty('--base','0s');
+  /* one update card */
+  function buildCard(u,idx,delay){
+      var li=el('li','in');li.style.setProperty('--i',idx);li.style.setProperty('--base',(delay||0)+'s');
       var head=el('button','head'),thumb=el('div','thumb'),more=el('div','more');
       head.type='button';head.setAttribute('aria-expanded','false');more.hidden=true;more.id='up-'+u.id;head.setAttribute('aria-controls',more.id);
       head.appendChild(el('span','when',new Date(u.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
@@ -860,48 +817,75 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
         return r.json().then(function(rows){return{rows:rows,total:m?+m[1]:null}});
       });
   }
-  /* home: only the three newest */
-  getRows(0,3).then(function(res){
-    res.rows.slice(0,3).forEach(function(u,i){list.appendChild(buildCard(u,i))});
-    autoplay(list,'home');
-    box.hidden=!res.rows.length;
-    if(allLink)allLink.hidden=!res.rows.length;
-  }).catch(function(e){console.warn('Life updates unavailable',e)});
-  /* all updates, a few per page: #/updates, #/updates/2, ... */
-  var PS=5,req=0,allAuto=false,pg=document.getElementById('all-updates');
-  if(!pg)return;
-  var aList=pg.querySelector('ol'),pager=document.getElementById('all-pager'),sub=document.getElementById('all-sub');
-  function pgLink(txt,p,label){var a=el('a','pg',txt);a.href='#/updates/'+p;a.setAttribute('aria-label',label||'Page '+p);return a}
+  var HOME=3,PS=5,top=[],total=null,page=1,open=false,req=0,fxT;
+  function stopMedia(){list.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})}
+  function fill(rows){stopMedia();list.textContent='';rows.forEach(function(u,i){var li=buildCard(u,i);li.dataset.id=u.id;list.appendChild(li)})}
+  function pgBtn(txt,p,label){var b=el('button','pg',txt);b.type='button';b.setAttribute('aria-label',label||'Page '+p);b.onclick=function(){go(p,true)};return b}
   function pgOff(txt,cls){var s=el('span','pg '+(cls||'off'),txt);if(cls==='cur')s.setAttribute('aria-current','page');else s.setAttribute('aria-hidden','true');return s}
-  function drawPager(page,pages,more){
+  function drawPager(pages,more){
     pager.textContent='';
-    pager.appendChild(page>1?pgLink('\u2190',page-1,'Previous page'):pgOff('\u2190'));
+    pager.appendChild(page>1?pgBtn('\u2190',page-1,'Previous page'):pgOff('\u2190'));
     if(pages){
       var seen={},nums=[1,pages,page-1,page,page+1].filter(function(n){return n>=1&&n<=pages&&!seen[n]&&(seen[n]=1)}).sort(function(a,b){return a-b}),prev=0;
       nums.forEach(function(n){
         if(n-prev>1)pager.appendChild(pgOff('\u2026','gap'));
-        pager.appendChild(n===page?pgOff(String(n),'cur'):pgLink(String(n),n));prev=n;
+        pager.appendChild(n===page?pgOff(String(n),'cur'):pgBtn(String(n),n));prev=n;
       });
     }else pager.appendChild(pgOff('Page '+page,'cur'));
-    pager.appendChild(more?pgLink('\u2192',page+1,'Next page'):pgOff('\u2192'));
+    pager.appendChild(more?pgBtn('\u2192',page+1,'Next page'):pgOff('\u2192'));
   }
-  function render(page){
+  /* show page p of every update; the cards already on screen stay put when they are the same ones */
+  function go(p,fromPager){
     var mine=++req;
-    aList.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}});
-    getRows((page-1)*PS,PS).then(function(res){
-      if(mine!==req)return;
-      var pages=res.total!=null?Math.max(1,Math.ceil(res.total/PS)):null;
-      if(pages&&page>pages){location.replace('#/updates/'+pages);return} /* past the last page */
-      aList.textContent='';
-      res.rows.forEach(function(u,i){aList.appendChild(buildCard(u,i))});
-      sub.textContent=!res.rows.length?'No updates yet':res.total!=null?res.total+(res.total===1?' update':' updates')+' \u00B7 page '+page+' of '+pages:'Page '+page;
-      drawPager(page,pages,pages?page<pages:res.rows.length===PS);
-      if(!allAuto){allAuto=true;autoplay(aList,'updates')}
-      window.dispatchEvent(new Event('scroll'));
-    }).catch(function(e){if(mine===req)sub.textContent='Could not load updates';console.warn('Life updates unavailable',e)});
+    getRows((p-1)*PS,PS).then(function(res){
+      if(mine!==req||!open)return;
+      if(res.total!=null)total=res.total;
+      var pages=total!=null?Math.max(1,Math.ceil(total/PS)):null;
+      if(pages&&p>pages){go(pages,fromPager);return}
+      page=p;
+      var have=[].slice.call(list.children).map(function(li){return li.dataset.id});
+      var same=p===1&&have.length&&have.length<=res.rows.length&&have.every(function(id,i){return id===String(res.rows[i].id)});
+      if(same)res.rows.slice(have.length).forEach(function(u,i){var li=buildCard(u,i,.5+i*.12);li.dataset.id=u.id;list.appendChild(li)});
+      else fill(res.rows);
+      drawPager(pages,pages?p<pages:res.rows.length===PS);
+      pager.hidden=false;
+      count.textContent=total!=null?total+(total===1?' update':' updates')+' \u00B7 page '+p+' of '+pages:'Page '+p;count.hidden=false;
+      if(fromPager){var y=list.getBoundingClientRect().top+window.scrollY-110;window.scrollTo({top:Math.max(0,y),behavior:'smooth'})}
+      window.dispatchEvent(new Event('scroll')); /* lets the autoplay re-check what is on screen */
+    }).catch(function(e){console.warn('Life updates unavailable',e)});
   }
-  function sync(){var m=location.hash.match(/^#\/?updates(?:\/(\d+))?\/?$/);if(m)render(Math.max(1,+m[1]||1))}
-  window.addEventListener('hashchange',sync);sync();
+  function track(ms){var t0=performance.now();(function f(t){if(window.gkPlace)window.gkPlace();if(t-t0<ms)requestAnimationFrame(f)})(t0)}
+  /* the button: newest 3 <-> every update in pages. Open = the looping logo steps aside for room */
+  tog.onclick=function(){
+    var B=document.body,lab=tog.querySelector('span');
+    open=!open;++req;
+    tog.setAttribute('aria-expanded',open);lab.textContent=open?'Show less':'Show all updates';
+    B.classList.add('feed-fx');clearTimeout(fxT);fxT=setTimeout(function(){B.classList.remove('feed-fx')},1800);
+    if(open){
+      var home=document.getElementById('home'),sg=document.getElementById('sig');
+      if(home&&home.classList.contains('orbiting')&&sg)sg.click(); /* close the quick-link orbit first */
+      B.classList.add('feed-open');go(1);
+    }else{
+      B.classList.remove('feed-open');
+      pager.hidden=true;count.hidden=true;
+      if(window.scrollY>40)window.scrollTo({top:0,behavior:'smooth'}); /* back up to the logo and title */
+      if(page===1){
+        [].slice.call(list.children).slice(HOME).forEach(function(li){
+          li.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}});
+          if(li.animate&&!window.matchMedia('(prefers-reduced-motion:reduce)').matches){var a=li.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'});a.onfinish=function(){li.remove()}}else li.remove();
+        });
+      }else fill(top);
+      page=1;
+    }
+    track(1700);
+  };
+  /* home: the three newest are always on the main screen */
+  getRows(0,HOME).then(function(res){
+    top=res.rows.slice(0,HOME);total=res.total;
+    fill(top);autoplay(list,'home');
+    box.hidden=!top.length;
+    tog.hidden=!(total==null?res.rows.length>=HOME:total>HOME);
+  }).catch(function(e){console.warn('Life updates unavailable',e)});
 })();
 </script>
 </body>
