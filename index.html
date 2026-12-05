@@ -234,8 +234,7 @@ html[data-theme=paper] #planet::before{display:none}
 
 /* terminal: big @ planet + matrix logo */
 #mx{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-html[data-theme=terminal] #sig.looping.mx-on #mx{display:block}
-html[data-theme=terminal] #sig.looping.mx-on #loop{opacity:0}
+/* the terminal theme now plays the same intro-loop.mp4 as every other theme; the canvas matrix logo is switched off */
 html[data-theme=terminal] #planet::before{display:grid;place-items:center;inset:0;-webkit-mask:none;mask:none;background:none;content:"@";color:var(--accent);font:700 104px/1 var(--sans);text-shadow:0 0 6px var(--accent),0 0 18px var(--accent);transform:translateY(-4px);animation:atFlick 4.5s steps(1,end) infinite}
 @keyframes atFlick{0%,91%,100%{opacity:1}92%{opacity:.5}94%{opacity:1}96%{opacity:.7}}
 @media (prefers-reduced-motion:reduce){html[data-theme=terminal] #planet::before{animation:none}}
@@ -483,7 +482,7 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 /* terminal logo: black signature lit from inside by fast matrix rain */
 (function(){
   var sig=document.getElementById('sig'),cv=document.getElementById('mx'),lp=document.getElementById('loop'),h=document.documentElement;
-  if(!cv||!lp)return;
+  if(true||!cv||!lp)return; /* matrix canvas disabled: terminal uses the loop video */
   var S=600,fs=10,cols=Math.floor(S/fs),O=cv.getContext('2d'),R,T,M,H,B,Rx,Tx,drops=[],spd=[],ready=false,building=false,raf=0,last=0;
   var G='\uFF71\uFF72\uFF73\uFF74\uFF75\uFF76\uFF77\uFF78\uFF79\uFF7A\uFF7B\uFF7C\uFF7D\uFF7E\uFF7F\uFF80\uFF81\uFF82\uFF83\uFF84\uFF85\uFF86\uFF87\uFF88\uFF89\uFF8A\uFF8B\uFF8C\uFF8D\uFF8E\uFF8F0123456789@#$%&';
   function mk(){var c=document.createElement('canvas');c.width=c.height=S;return c}
