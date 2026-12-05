@@ -290,6 +290,18 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 @keyframes nFlick{0%,62%,66%,100%{filter:none}63%{filter:brightness(.55) saturate(0)}64%{filter:brightness(1.3)}65%{filter:brightness(.7)}}
 @keyframes nSlice{0%,18%,23%,54%,61%,82%,90%,100%{opacity:0}19%{opacity:1;transform:translate(7px,0);clip-path:inset(42% -14px 38% -14px)}21%{opacity:1;transform:translate(-6px,0);clip-path:inset(15% -14px 70% -14px)}22%{opacity:1;transform:translate(5px,0);clip-path:inset(70% -14px 12% -14px)}55%{opacity:1;transform:translate(-9px,0);clip-path:inset(18% -14px 52% -14px)}57%{opacity:1;transform:translate(10px,0);clip-path:inset(60% -14px 12% -14px)}59%{opacity:1;transform:translate(-5px,0);clip-path:inset(35% -14px 45% -14px)}83%{opacity:1;transform:translate(8px,1px);clip-path:inset(30% -14px 40% -14px)}85%{opacity:1;transform:translate(-7px,0);clip-path:inset(8% -14px 78% -14px)}87%{opacity:1;transform:translate(6px,0);clip-path:inset(75% -14px 6% -14px)}}
 @media (prefers-reduced-motion:reduce){html[data-theme=neon] #planet::before,html[data-theme=neon] #planet::after{animation:none}}
+/* life updates (home) */
+#updates[hidden]{display:none}
+#updates p{white-space:pre-line;overflow-wrap:anywhere}
+#updates{width:min(560px,100% - 32px);margin-top:14svh;opacity:0;transform:translateY(12px)}
+body.entered #updates{animation:rise 1s ease 2.2s forwards}
+body.intro-done #updates{animation:none;opacity:1;transform:none}
+#updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:20px}
+#updates ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+#updates li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
+#updates .when{display:block;color:var(--accent);font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase}
+#updates h3{font:400 18px var(--sans);margin:8px 0 4px}
+#updates p{max-width:none;font-size:15px}
 </style>
 </head>
 <body>
@@ -327,6 +339,27 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
     <h1>The Glazy Kids</h1>
     <nav id="orbit" aria-label="Quick links"><i id="pad" aria-hidden="true"></i><i id="planet" role="button" tabindex="0" aria-label="Close quick links"><b id="ring" aria-hidden="true"></b></i><a href="#/info">Info</a><a href="#/socials">Socials</a><a href="#/identity">Identity</a></nav>
     <div class="hi">Hi, I'm Glazy Kid</div>
+    <section id="updates" aria-labelledby="updates-title">
+      <h2 id="updates-title">Life Updates</h2>
+      <!-- Placeholders: replaced by your published updates once config.js is filled in. -->
+      <ol>
+      <li>
+        <span class="when">Date</span>
+        <h3>Your latest update</h3>
+        <p>Write a sentence or two about what's new.</p>
+      </li>
+      <li>
+        <span class="when">Date</span>
+        <h3>Currently working on</h3>
+        <p>Share a project, hobby or goal.</p>
+      </li>
+      <li>
+        <span class="when">Date</span>
+        <h3>A recent moment</h3>
+        <p>Add something you want people to know.</p>
+      </li>
+      </ol>
+    </section>
   </section>
   <footer>© 2026 THE GLAZY KIDS</footer>
 </main>
@@ -562,6 +595,26 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
   new MutationObserver(kick).observe(sig,{attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',kick);
   kick();
+})();
+</script>
+<script src="config.js"></script>
+<script>
+/* life updates published from admin.html */
+(function(){
+  var C=window.GK_CONFIG||{},box=document.getElementById('updates');
+  if(!C.url||!C.key||!box)return; /* not set up yet: keep the placeholders */
+  var list=box.querySelector('ol');box.hidden=true;list.textContent='';
+  fetch(C.url.replace(/\/$/,'')+'/rest/v1/life_updates?select=*&order=happened.desc,id.desc&limit=5',{headers:{apikey:C.key}})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(rows){
+      rows.forEach(function(u){
+        var li=document.createElement('li');
+        [['span',new Date(u.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})],['h3',u.title],['p',u.body]].forEach(function(x){var e=document.createElement(x[0]);e.textContent=x[1];if(x[0]==='span')e.className='when';li.appendChild(e)});
+        list.appendChild(li);
+      });
+      box.hidden=!rows.length;
+    })
+    .catch(function(e){console.warn('Life updates unavailable',e)});
 })();
 </script>
 </body>

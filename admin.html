@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Glazy Admin</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font:300 16px/1.6 Ubuntu,"Segoe UI",system-ui,sans-serif;padding:32px 16px}
+main{max-width:560px;margin:0 auto}
+h1,h2{font-weight:400;letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:24px;margin-bottom:20px}h2{font-size:18px;margin:32px 0 12px}
+[hidden]{display:none!important}
+form,li{display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid #333;border-radius:18px;background:#0f0f0f}
+ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#aaa}
+input,textarea{font:inherit;font-size:16px;color:#fff;background:#000;border:1px solid #444;border-radius:10px;padding:10px 12px;color-scheme:dark;width:100%}
+button{font:400 15px inherit;font-family:inherit;min-height:44px;padding:8px 18px;border-radius:99px;border:1px solid #555;background:none;color:#fff;cursor:pointer}
+button.main{background:#fff;color:#000;border-color:#fff}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+img{width:200px;height:200px;background:#fff;padding:8px;border-radius:12px;align-self:center}
+code{word-break:break-all}
+small{color:#aaa;font-size:13px}
+li p{white-space:pre-wrap;overflow-wrap:anywhere}
+#msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Glazy Admin</h1>
+  <p id="msg" role="status"></p>
+
+  <form id="login" hidden>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="main">Sign in</button>
+  </form>
+
+  <form id="mfa" hidden>
+    <div id="enroll" hidden>
+      <p>First time: scan this with your authenticator app.</p>
+      <div style="display:flex;justify-content:center;margin:12px 0"><img id="qr" alt="Authenticator QR code"></div>
+      <small>Or enter this key by hand: <code id="secret"></code></small>
+    </div>
+    <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+    <button class="main">Verify</button>
+    <button type="button" class="out">Cancel</button>
+  </form>
+
+  <div id="dash" hidden>
+    <form id="edit">
+      <label>Date<input name="happened" type="date" required></label>
+      <label>Title<input name="title" maxlength="120" required></label>
+      <label>Update<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
+      <div class="row"><button class="main" id="save">Publish</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
+    </form>
+    <h2>Published</h2>
+    <ul id="list"></ul>
+    <p style="margin-top:24px" class="row"><button type="button" class="out">Sign out</button></p>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)},msg=$('msg'),login=$('login'),mfa=$('mfa'),dash=$('dash'),edit=$('edit');
+  var C=window.GK_CONFIG||{},db,factor,editing=null,idle;
+  function say(t){msg.textContent=t||''}
+  function show(el){[login,mfa,dash].forEach(function(e){e.hidden=e!==el})}
+  if(!C.url||!C.key)return say('Not set up yet: add your Supabase URL and key to config.js (see SETUP.md).');
+  if(!window.supabase)return say('Could not load the sign-in library. Check your connection and reload.');
+  // Session lives only in this tab.
+  db=window.supabase.createClient(C.url,C.key,{auth:{storage:window.sessionStorage}});
+  function ok(r){if(r.error)throw r.error;return r.data}
+  function run(form,fn){
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();var b=form.querySelector('.main');b.disabled=true;say('');
+      try{await fn()}catch(x){say(x.message||'Something went wrong.')}
+      b.disabled=false;
+    });
+  }
+  async function next(){
+    var s=ok(await db.auth.getSession()).session;
+    if(!s){show(login);return}
+    var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();return load()}
+    var f=ok(await db.auth.mfa.listFactors());
+    $('enroll').hidden=true;
+    if(f.totp.length)factor=f.totp[0].id;
+    else{
+      // remove half-finished setups before starting a new one
+      for(var old of f.all.filter(function(x){return x.status!=='verified'}))ok(await db.auth.mfa.unenroll({factorId:old.id}));
+      var n=ok(await db.auth.mfa.enroll({factorType:'totp'}));
+      factor=n.id;$('qr').src=n.totp.qr_code;$('secret').textContent=n.totp.secret;$('enroll').hidden=false;
+    }
+    show(mfa);mfa.code.focus();
+  }
+  run(login,async function(){
+    ok(await db.auth.signInWithPassword({email:login.email.value,password:login.password.value}));
+    login.reset();await next();
+  });
+  run(mfa,async function(){
+    var code=mfa.code.value;mfa.reset();
+    ok(await db.auth.mfa.challengeAndVerify({factorId:factor,code:code}));
+    $('qr').removeAttribute('src');$('secret').textContent='';await next();
+  });
+  function reset(){
+    editing=null;edit.reset();var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    edit.happened.value=d.toISOString().slice(0,10);$('save').textContent='Publish';$('cancel').hidden=true;
+  }
+  run(edit,async function(){
+    var row={happened:edit.happened.value,title:edit.title.value.trim(),body:edit.body.value.trim()};
+    var t=db.from('life_updates');
+    var saved=ok(await (editing?t.update(row).eq('id',editing):t.insert(row)).select());
+    if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    reset();say('Saved. It is now on your website.');await load();
+  });
+  $('cancel').onclick=reset;
+  function el(tag,text){var e=document.createElement(tag);e.textContent=text;return e}
+  async function load(){
+    var rows=ok(await db.from('life_updates').select('*').order('happened',{ascending:false}).order('id',{ascending:false}));
+    var list=$('list');list.textContent='';
+    if(!rows.length)list.appendChild(el('small','No updates yet.'));
+    rows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.title+'"?'))return;
+        try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),row);list.appendChild(li);
+    });
+  }
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';reset();show(login);say(t)}
+  document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
+  function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
+  ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
+  next().catch(function(x){show(login);say(x.message)});
+})();
+</script>
+</body>
+</html>
