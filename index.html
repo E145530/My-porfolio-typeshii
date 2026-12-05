@@ -54,8 +54,8 @@ body.entered .bar>:nth-child(1){animation-delay:.95s}body.entered .bar>:nth-chil
 main{opacity:0;visibility:hidden;transition:opacity 1.2s ease 1s,visibility 0s linear 2.2s}
 body.entered main{opacity:1;visibility:visible;transition:opacity 1.2s ease 1s}
 #home{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding-bottom:12vh}
-#slot{width:var(--sw);aspect-ratio:1;margin-top:max(80px,calc(26.5svh - var(--sw) / 2));flex:none;pointer-events:none}
-h1{font-weight:400;font-size:clamp(36px,9.5vw,64px);line-height:1.1;text-align:center;margin-top:calc(var(--sw) * -.08);padding:0 16px;opacity:0;transform:translateY(12px)}
+#slot{width:var(--sw);height:var(--sw);margin-top:max(80px,calc(26.5svh - var(--sw) / 2));flex:none;pointer-events:none;transition:height .8s cubic-bezier(.77,0,.18,1),margin-top .8s cubic-bezier(.77,0,.18,1)}
+h1{font-weight:400;font-size:clamp(36px,9.5vw,64px);line-height:1.1;text-align:center;margin-top:calc(var(--sw) * -.08);padding:0 16px;opacity:0;transform:translateY(12px);transition:margin-top .8s cubic-bezier(.77,0,.18,1)}
 .hi{align-self:flex-start;margin:20svh 0 0 15%;font:300 clamp(20px,5vw,28px) var(--sans);opacity:0;transform:translateY(12px)}
 body.entered h1{animation:rise 1s ease 1.6s forwards}
 body.entered .hi{animation:rise 1s ease 2s forwards}
@@ -340,7 +340,26 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
 #updates li.in{animation:upIn .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--base,0s) + var(--i,0)*.14s)}
 @keyframes upIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#updates li.in{animation:none}#updates .thumb:hover img,#updates .thumb:hover video{transform:none}}
-#updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:20px}
+/* show / hide the whole feed */
+#updates{transition:margin-top .8s cubic-bezier(.77,0,.18,1)}
+#updates-toggle{display:flex;align-items:center;gap:10px;margin:0 auto;padding:12px 22px;border-radius:99px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:400 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:border-color .3s ease,transform .2s ease}
+#updates-toggle:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+#updates-toggle:active{transform:scale(.97)}
+#updates-toggle:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+#updates-toggle svg{width:14px;height:14px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+#updates-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#updates-feed{margin-top:20px}
+#updates-feed[hidden]{display:none}
+/* feed open: the looping logo fades out and its space is given to the feed */
+body.feed-open #sig{opacity:0;pointer-events:none}
+body.feed-fx #sig{transition:opacity .5s ease!important}
+body.feed-open #slot{height:0;margin-top:104px}
+body.feed-open h1{margin-top:0}
+body.feed-open #home .hi{margin-top:20px}
+body.feed-open #updates{margin-top:22px}
+body.feed-fx #home .hi{transition-delay:0s}
+@media (prefers-reduced-motion:reduce){body.feed-fx #sig{transition-duration:.01s!important}}
+#updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:14px}
 #updates ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
 #updates li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
 #updates .when{display:block;color:var(--accent);font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase}
@@ -385,6 +404,8 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
     <div class="hi">Hi, I'm Glazy Kid</div>
     <section id="updates" aria-labelledby="updates-title">
       <h2 id="updates-title">Life Updates</h2>
+      <button type="button" id="updates-toggle" aria-expanded="false" aria-controls="updates-feed"><span>Show updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+      <div id="updates-feed" hidden>
       <!-- Placeholders: replaced by your published updates once config.js is filled in. -->
       <ol>
       <li>
@@ -403,6 +424,7 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
         <p>Add something you want people to know.</p>
       </li>
       </ol>
+      </div>
     </section>
   </section>
   <footer>© 2026 THE GLAZY KIDS</footer>
@@ -428,6 +450,7 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
   setTimeout(function(){if(draw.readyState<2&&!sig.classList.contains('looping'))startLoop()},5000);
 
   function place(){var r=slot.getBoundingClientRect();sig.style.left=r.left+'px';sig.style.top=(r.top+window.scrollY)+'px';sig.style.width=r.width+'px'}
+  window.gkPlace=function(){if(B.classList.contains('entered'))place()};
   function enter(){
     if(B.classList.contains('entered'))return;
     if(!sig.classList.contains('looping'))startLoop();
@@ -722,6 +745,38 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
     document.getElementById('updates').addEventListener('animationend',later);
     setTimeout(update,300);
   }
+  /* button: show / hide the whole feed; the looping logo steps aside while it is open */
+  (function(){
+    var feed=document.getElementById('updates-feed'),tog=document.getElementById('updates-toggle');
+    if(!feed||!tog)return;
+    var B=document.body,lab=tog.querySelector('span'),fxT,anim,reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    function track(ms){var t0=performance.now();(function f(t){if(window.gkPlace)window.gkPlace();if(t-t0<ms)requestAnimationFrame(f)})(t0)}
+    function settle(){window.dispatchEvent(new Event('scroll'))} /* lets the autoplay re-check what is on screen */
+    tog.onclick=function(){
+      var open=feed.hidden;
+      tog.setAttribute('aria-expanded',open);lab.textContent=open?'Hide updates':'Show updates';
+      B.classList.add('feed-fx');clearTimeout(fxT);fxT=setTimeout(function(){B.classList.remove('feed-fx')},1100);
+      if(anim){anim.cancel();anim=null;feed.style.overflow=''}
+      if(open){
+        var home=document.getElementById('home'),sg=document.getElementById('sig');
+        if(home&&home.classList.contains('orbiting')&&sg)sg.click(); /* close the quick-link orbit first */
+        B.classList.add('feed-open');feed.hidden=false;
+        if(!reduce&&feed.animate){
+          feed.style.overflow='hidden';
+          anim=feed.animate([{height:'0px',opacity:0},{height:feed.scrollHeight+'px',opacity:1}],{duration:600,easing:'cubic-bezier(.2,.7,.2,1)'});
+          anim.onfinish=function(){anim=null;feed.style.overflow='';settle()};
+        }else settle();
+      }else{
+        B.classList.remove('feed-open');
+        if(!reduce&&feed.animate){
+          feed.style.overflow='hidden';
+          anim=feed.animate([{height:feed.offsetHeight+'px',opacity:1},{height:'0px',opacity:0}],{duration:450,easing:'cubic-bezier(.4,0,.2,1)'});
+          anim.onfinish=function(){anim=null;feed.style.overflow='';feed.hidden=true;settle()};
+        }else{feed.hidden=true;settle()}
+      }
+      track(1000);
+    };
+  })();
   if(!C.url||!C.key||!box)return; /* not set up yet: keep the placeholders */
   var list=box.querySelector('ol');box.hidden=true;list.textContent='';
   fetch(C.url.replace(/\/$/,'')+'/rest/v1/life_updates?select=*&order=happened.desc,id.desc&limit=3',{headers:{apikey:C.key}})
@@ -729,7 +784,7 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
     .then(function(rows){
       var base=C.url.replace(/\/$/,'')+'/storage/v1/object/public/updates-media/';
       function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
-      var intro=document.body.classList.contains('intro-done')?0:2.3;
+      var intro=0;
       rows.slice(0,3).forEach(function(u,idx){
         var li=el('li','in');li.style.setProperty('--i',idx);li.style.setProperty('--base',intro+'s');
         var head=el('button','head'),thumb=el('div','thumb'),more=el('div','more');
