@@ -260,6 +260,27 @@ html[data-theme=sakura] #planet::before{display:block;content:"";position:absolu
 @keyframes sakuraGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(255,158,193,.85)) drop-shadow(0 0 14px rgba(255,158,193,.45))}50%{filter:drop-shadow(0 0 9px rgba(255,190,214,1)) drop-shadow(0 0 26px rgba(255,158,193,.7))}}
 @media (prefers-reduced-motion:reduce){html[data-theme=sakura] #planet::before{animation:none;filter:drop-shadow(0 0 8px rgba(255,158,193,.8))}}
 
+/* golden hour: the planet is a sun with an animated lens flare (corona rays, anamorphic streak and drifting ghost orbs) */
+#flare{display:none}
+html[data-theme=golden] #planet{animation:none;filter:none}
+html[data-theme=golden] #planet::before{display:block;content:"";position:absolute;inset:13px;border:0;border-radius:50%;opacity:1;z-index:auto;clip-path:none;rotate:0deg;-webkit-mask:none;mask:none;background:#fff;background-blend-mode:normal;box-shadow:0 0 5px 2px #fff,0 0 16px 6px rgba(255,244,170,.95),0 0 40px 15px rgba(255,220,60,.8),0 0 84px 30px rgba(255,200,30,.42);animation:sunPulse 4s ease-in-out infinite}
+html[data-theme=golden] #planet::after{display:block;content:"";position:absolute;inset:-34px;border:0;border-radius:50%;box-shadow:none;clip-path:none;rotate:0deg;z-index:auto;opacity:.85;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,236,120,.85) 0 1.4deg,transparent 1.4deg 11.25deg);-webkit-mask:radial-gradient(circle,transparent 0 22%,#000 30%,transparent 70%);mask:radial-gradient(circle,transparent 0 22%,#000 30%,transparent 70%);animation:sunRays 46s linear infinite,sunFlick 3.4s ease-in-out infinite}
+html[data-theme=golden] #flare{display:block;position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;animation:flareSweep 7s ease-in-out infinite alternate}
+html[data-theme=golden] #flare i{position:absolute;display:block;border-radius:50%;pointer-events:none}
+html[data-theme=golden] #flare .st{left:-118px;top:-2px;width:236px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,214,70,.8) 35%,#fffbe0 50%,rgba(255,214,70,.8) 65%,transparent);filter:blur(1.2px);animation:flareStreak 3.4s ease-in-out infinite}
+html[data-theme=golden] #flare .gh{background:radial-gradient(circle,rgba(255,255,255,.0) 40%,var(--gc) 74%,rgba(255,255,255,.0) 100%);width:var(--gs);height:var(--gs);left:calc(var(--gx) - var(--gs) / 2);top:calc(var(--gs) / -2);animation:ghostPulse 3.4s ease-in-out infinite;animation-delay:var(--gd)}
+html[data-theme=golden] #flare .g1{--gx:-58px;--gs:15px;--gc:rgba(255,170,60,.5);--gd:0s}
+html[data-theme=golden] #flare .g2{--gx:46px;--gs:24px;--gc:rgba(110,215,255,.34);--gd:-.8s}
+html[data-theme=golden] #flare .g3{--gx:78px;--gs:10px;--gc:rgba(255,120,150,.5);--gd:-1.6s}
+html[data-theme=golden] #flare .g4{--gx:112px;--gs:32px;--gc:rgba(255,226,140,.3);--gd:-2.4s;border-radius:0;clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)}
+@keyframes sunPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes sunRays{to{rotate:360deg}}
+@keyframes sunFlick{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes flareSweep{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes flareStreak{0%,100%{transform:scaleX(.8);opacity:.7}50%{transform:scaleX(1.12);opacity:1}}
+@keyframes ghostPulse{0%,100%{opacity:.35;transform:scale(.88)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){html[data-theme=golden] #planet::before,html[data-theme=golden] #planet::after,html[data-theme=golden] #flare,html[data-theme=golden] #flare *{animation:none}}
+
 /* neon glitch: glowing white circle that shifts between lime and magenta, with RGB-split slice glitches */
 html[data-theme=neon] #planet::before,html[data-theme=neon] #planet::after{display:block;content:"";position:absolute;inset:6px;border:0;rotate:0deg;opacity:1;z-index:auto;clip-path:none;border-radius:50%;-webkit-mask:none;mask:none;background-blend-mode:normal}
 html[data-theme=neon] #planet::before{background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px),radial-gradient(circle at 42% 38%,#fff 0 60%,#f4f4f4 100%);background-color:#fff;box-shadow:0 0 8px 2px #fff,0 0 22px 6px #c6ff3d,0 0 54px 14px #c6ff3d;animation:nShift 2.8s ease-in-out infinite,nJit 2.4s steps(1,end) infinite,nFlick 3.7s steps(1,end) infinite}
@@ -347,6 +368,7 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
   var chs=['r','g','b'].map(function(c,ci){var w=document.createElement('span');w.className='ch '+c;w.style.transform='translateY(34px) scale('+LS[ci]+')';lens.appendChild(w);return w});
   links.forEach(function(a){lensC.push(chs.map(function(w){var e=document.createElement('span');e.className='lk';e.textContent=a.textContent;w.appendChild(e);return e}))});
   document.getElementById('planet').appendChild(lens);
+  var flare=document.createElement('span');flare.id='flare';flare.setAttribute('aria-hidden','true');flare.innerHTML='<i class="st"></i><i class="gh g1"></i><i class="gh g2"></i><i class="gh g3"></i><i class="gh g4"></i>';document.getElementById('planet').appendChild(flare);
   var lensS=[],lensT=0;
   /* mirror each real label's fade/slide transition onto its colour-split copies */
   function syncLens(){
