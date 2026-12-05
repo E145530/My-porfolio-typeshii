@@ -352,13 +352,15 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
 #updates-feed[hidden]{display:none}
 /* feed open: the looping logo fades out and its space is given to the feed */
 body.feed-open #sig{opacity:0;pointer-events:none}
-body.feed-fx #sig{transition:opacity .5s ease!important}
+body.feed-fx #sig{transition:opacity .45s ease .7s!important} /* closing: fades back in once the layout has settled */
+body.feed-fx.feed-open #sig{transition:opacity .3s ease 0s!important} /* opening: fades out before anything moves */
 body.feed-open #slot{height:0;margin-top:104px}
 body.feed-open h1{margin-top:0}
 body.feed-open #home .hi{margin-top:20px}
 body.feed-open #updates{margin-top:22px}
 body.feed-fx #home .hi{transition-delay:0s}
-@media (prefers-reduced-motion:reduce){body.feed-fx #sig{transition-duration:.01s!important}}
+body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #updates{transition-delay:.3s}
+@media (prefers-reduced-motion:reduce){body.feed-fx #sig,body.feed-fx.feed-open #sig{transition-duration:.01s!important;transition-delay:0s!important}body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #updates{transition-delay:0s}}
 #updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:14px}
 #updates ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
 #updates li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
@@ -755,7 +757,7 @@ body.feed-fx #home .hi{transition-delay:0s}
     tog.onclick=function(){
       var open=feed.hidden;
       tog.setAttribute('aria-expanded',open);lab.textContent=open?'Hide updates':'Show updates';
-      B.classList.add('feed-fx');clearTimeout(fxT);fxT=setTimeout(function(){B.classList.remove('feed-fx')},1100);
+      B.classList.add('feed-fx');clearTimeout(fxT);fxT=setTimeout(function(){B.classList.remove('feed-fx')},1800);
       if(anim){anim.cancel();anim=null;feed.style.overflow=''}
       if(open){
         var home=document.getElementById('home'),sg=document.getElementById('sig');
@@ -763,7 +765,7 @@ body.feed-fx #home .hi{transition-delay:0s}
         B.classList.add('feed-open');feed.hidden=false;
         if(!reduce&&feed.animate){
           feed.style.overflow='hidden';
-          anim=feed.animate([{height:'0px',opacity:0},{height:feed.scrollHeight+'px',opacity:1}],{duration:600,easing:'cubic-bezier(.2,.7,.2,1)'});
+          anim=feed.animate([{height:'0px',opacity:0},{height:feed.scrollHeight+'px',opacity:1}],{duration:600,delay:300,fill:'backwards',easing:'cubic-bezier(.2,.7,.2,1)'});
           anim.onfinish=function(){anim=null;feed.style.overflow='';settle()};
         }else settle();
       }else{
@@ -774,7 +776,7 @@ body.feed-fx #home .hi{transition-delay:0s}
           anim.onfinish=function(){anim=null;feed.style.overflow='';feed.hidden=true;settle()};
         }else{feed.hidden=true;settle()}
       }
-      track(1000);
+      track(1700);
     };
   })();
   if(!C.url||!C.key||!box)return; /* not set up yet: keep the placeholders */
