@@ -23,7 +23,9 @@ img{width:200px;height:200px;background:#fff;padding:8px;border-radius:12px;alig
 code{word-break:break-all}
 small{color:#aaa;font-size:13px}
 li p{white-space:pre-wrap;overflow-wrap:anywhere}
-.rm input{width:auto;margin-right:6px}
+select{font:inherit;font-size:16px;color:#fff;background:#000;border:1px solid #444;border-radius:10px;padding:10px 12px;width:100%}
+.have{display:flex;flex-wrap:wrap;gap:10px}.have:empty{display:none}
+.have label{align-items:center}.have input{width:auto}.have img,.have video{width:90px;height:90px;object-fit:cover;border-radius:10px}
 #msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
 </style>
 </head>
@@ -54,12 +56,13 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
       <label>Date<input name="happened" type="date" required></label>
       <label>Title<input name="title" maxlength="120" required></label>
       <label>Update<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
-      <label>Photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
-      <label class="rm" data-k="photo" hidden><span><input type="checkbox" name="rm_photo"> Remove current photo</span></label>
-      <label>Video (optional)<input name="video" type="file" accept="video/*"></label>
-      <label class="rm" data-k="video" hidden><span><input type="checkbox" name="rm_video"> Remove current video</span></label>
+      <label>Photos (up to 10)<input name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" data-k="photos"></div>
+      <label>Videos (up to 5)<input name="videos" type="file" multiple accept="video/*"></label>
+      <div class="have" data-k="videos"></div>
       <label>Music (optional)<input name="music" type="file" accept="audio/*"></label>
-      <label class="rm" data-k="music" hidden><span><input type="checkbox" name="rm_music"> Remove current music</span></label>
+      <div class="have" data-k="music"></div>
+      <label>Feed thumbnail<select name="thumb"><option value="auto">Automatic</option><option value="photo">Picture (first photo)</option><option value="video">Video (first video)</option><option value="music">Music player</option><option value="none">None (title only)</option></select></label>
       <small>Up to 50 MB per file. Uploaded files are public.</small>
       <div class="row"><button class="main" id="save">Publish</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
     </form>
@@ -75,9 +78,20 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
 (function(){
   var $=function(id){return document.getElementById(id)},msg=$('msg'),login=$('login'),mfa=$('mfa'),dash=$('dash'),edit=$('edit');
   var C=window.GK_CONFIG||{},db,factor,editing=null,old=null,idle;
-  var KINDS=['photo','video','music'],BUCKET='updates-media';
+  var BUCKET='updates-media';
   function drop(paths){paths=paths.filter(Boolean);return paths.length?db.storage.from(BUCKET).remove(paths):null}
-  function current(u){old=u;document.querySelectorAll('.rm').forEach(function(l){l.hidden=!(u&&u[l.dataset.k])})}
+  function files(u){return (u.photos||[]).concat(u.videos||[],u.music?[u.music]:[])}
+  function current(u){
+    old=u;
+    document.querySelectorAll('.have').forEach(function(box){
+      var k=box.dataset.k;box.textContent='';if(!u)return;
+      [].concat(u[k]||[]).forEach(function(path){
+        var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');
+        if(k!=='music'){var m=document.createElement(k==='photos'?'img':'video');m.src=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;if(k==='videos'){m.muted=true;m.preload='metadata'}l.appendChild(m)}
+        c.type='checkbox';c.value=path;s.append(c,k==='music'?' Remove current music':' Remove');l.appendChild(s);box.appendChild(l);
+      });
+    });
+  }
   function say(t){msg.textContent=t||''}
   function show(el){[login,mfa,dash].forEach(function(e){e.hidden=e!==el})}
   if(!C.url||!C.key)return say('Not set up yet: add your Supabase URL and key to config.js (see SETUP.md).');
@@ -123,19 +137,30 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
   }
   run(edit,async function(){
     var row={happened:edit.happened.value,title:edit.title.value.trim(),body:edit.body.value.trim()};
-    var added=[],replaced=[];
+    var gone=Array.from(edit.querySelectorAll('.have input:checked')).map(function(c){return c.value});
+    function keep(p){return gone.indexOf(p)<0}
+    var plan={photos:((old&&old.photos)||[]).filter(keep),videos:((old&&old.videos)||[]).filter(keep)};
+    var song=old&&old.music&&keep(old.music)?old.music:null,newSong=edit.music.files[0];
+    var picks={photos:Array.from(edit.photos.files),videos:Array.from(edit.videos.files),music:newSong?[newSong]:[]};
+    /* check everything before uploading anything */
+    var total={photos:plan.photos.length+picks.photos.length,videos:plan.videos.length+picks.videos.length,music:song||newSong?1:0};
+    if(total.photos>10)throw new Error('Up to 10 photos per update.');
+    if(total.videos>5)throw new Error('Up to 5 videos per update.');
+    var want=edit.thumb.value;
+    if(want!=='auto'&&want!=='none'&&!total[want==='music'?'music':want+'s'])throw new Error('Add a '+want+' first, or pick another thumbnail.');
+    var big=picks.photos.concat(picks.videos,picks.music).filter(function(f){return f.size>52428800})[0];
+    if(big)throw new Error(big.name+' is over 50 MB.');
+    var added=[],replaced=gone.slice();
     try{
-      for(var k of KINDS){
-        var file=edit[k].files[0];
-        if(file){
-          if(file.size>52428800)throw new Error('The '+k+' is over 50 MB.');
-          say('Uploading '+k+'...');
-          var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
-          ok(await db.storage.from(BUCKET).upload(path,file,{contentType:file.type}));
-          added.push(path);row[k]=path;
-        }else if(edit['rm_'+k].checked)row[k]=null;
-        if(k in row&&old&&old[k])replaced.push(old[k]);
+      var count=picks.photos.length+picks.videos.length+picks.music.length,n=0;
+      for(var k of ['photos','videos','music'])for(var file of picks[k]){
+        say('Uploading '+(++n)+' of '+count+'...');
+        var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+        ok(await db.storage.from(BUCKET).upload(path,file,{contentType:file.type}));
+        added.push(path);
+        if(k==='music'){if(song)replaced.push(song);song=path}else plan[k].push(path);
       }
+      row.photos=plan.photos;row.videos=plan.videos;row.music=song;row.thumb=want;
       var t=db.from('life_updates');
       var saved=ok(await (editing?t.update(row).eq('id',editing):t.insert(row)).select());
       if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
@@ -152,12 +177,12 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
     rows.forEach(function(u){
       var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
       row.className='row';e.type=d.type='button';
-      e.onclick=function(){edit.reset();current(u);editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
+      e.onclick=function(){edit.reset();current(u);editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;edit.thumb.value=u.thumb||'auto';$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
       d.onclick=async function(){
         if(!confirm('Delete "'+u.title+'"?'))return;
-        try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop(KINDS.map(function(k){return u[k]}));if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
+        try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop(files(u));if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
       };
-      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),el('small',KINDS.filter(function(k){return u[k]}).join(' · ')),row);list.appendChild(li);
+      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),el('small',(u.photos||[]).length+' photos · '+(u.videos||[]).length+' videos · '+(u.music?'music':'no music')+' · thumbnail: '+(u.thumb||'auto')),row);list.appendChild(li);
     });
   }
   async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';reset();show(login);say(t)}
