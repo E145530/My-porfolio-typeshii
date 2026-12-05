@@ -330,6 +330,16 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 #updates{width:min(560px,100% - 32px);margin-top:14svh;opacity:0;transform:translateY(12px)}
 body.entered #updates{animation:rise 1s ease 2.2s forwards}
 body.intro-done #updates{animation:none;opacity:1;transform:none}
+#updates li{transition:border-color .3s ease,background-color .3s ease,box-shadow .3s ease,transform .3s ease}
+#updates li:hover,#updates li.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+#updates li.open{box-shadow:0 0 24px color-mix(in srgb,var(--accent) 14%,transparent)}
+#updates .head::after{transition:transform .3s ease,opacity .2s ease}
+#updates .thumb img,#updates .thumb video{transition:transform .5s ease,opacity .5s ease}
+#updates .thumb:hover img,#updates .thumb:hover video{transform:scale(1.02)}
+#updates .more{overflow:hidden}
+#updates li.in{animation:upIn .7s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--base,0s) + var(--i,0)*.14s)}
+@keyframes upIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#updates li.in{animation:none}#updates .thumb:hover img,#updates .thumb:hover video{transform:none}}
 #updates h2{font-size:clamp(20px,5vw,26px);text-align:center;margin-bottom:20px}
 #updates ol{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}
 #updates li{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--glass)}
@@ -714,13 +724,15 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
   }
   if(!C.url||!C.key||!box)return; /* not set up yet: keep the placeholders */
   var list=box.querySelector('ol');box.hidden=true;list.textContent='';
-  fetch(C.url.replace(/\/$/,'')+'/rest/v1/life_updates?select=*&order=happened.desc,id.desc&limit=5',{headers:{apikey:C.key}})
+  fetch(C.url.replace(/\/$/,'')+'/rest/v1/life_updates?select=*&order=happened.desc,id.desc&limit=3',{headers:{apikey:C.key}})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(rows){
       var base=C.url.replace(/\/$/,'')+'/storage/v1/object/public/updates-media/';
       function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
-      rows.forEach(function(u){
-        var li=el('li'),head=el('button','head'),thumb=el('div','thumb'),more=el('div','more');
+      var intro=document.body.classList.contains('intro-done')?0:2.3;
+      rows.slice(0,3).forEach(function(u,idx){
+        var li=el('li','in');li.style.setProperty('--i',idx);li.style.setProperty('--base',intro+'s');
+        var head=el('button','head'),thumb=el('div','thumb'),more=el('div','more');
         head.type='button';head.setAttribute('aria-expanded','false');more.hidden=true;more.id='up-'+u.id;head.setAttribute('aria-controls',more.id);
         head.appendChild(el('span','when',new Date(u.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
         head.appendChild(el('span','name',u.title));
@@ -741,8 +753,23 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
         if(u.music){var pl=player(url(u.music));if(kind==='music')li.insertBefore(pl,more);else more.appendChild(pl)}
         /* everything else loads and shows only after a tap */
         head.onclick=function(){
-          var open=more.hidden;more.hidden=!open;head.setAttribute('aria-expanded',open);li.classList.toggle('open',open);
-          if(open)more.querySelectorAll('img').forEach(function(m){if(!m.src)m.src=m.dataset.src});
+          var open=more.hidden;head.setAttribute('aria-expanded',open);li.classList.toggle('open',open);
+          if(more._anim)more._anim.cancel();
+          var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,ms=380,ease='cubic-bezier(.2,.7,.2,1)';
+          if(open){
+            more.hidden=false;
+            more.querySelectorAll('img').forEach(function(m){if(!m.src)m.src=m.dataset.src});
+            if(!calm&&more.animate){
+              var h=more.scrollHeight;
+              more._anim=more.animate([{height:'0px',opacity:0,transform:'translateY(-8px)'},{height:h+'px',opacity:1,transform:'none'}],{duration:ms,easing:ease});
+              more._anim.onfinish=function(){more._anim=null};
+            }
+          }else if(!calm&&more.animate){
+            var a=more.animate([{height:more.offsetHeight+'px',opacity:1,transform:'none'},{height:'0px',opacity:0,transform:'translateY(-8px)'}],{duration:ms-80,easing:ease});
+            more._anim=a;
+            a.onfinish=function(){more.hidden=true;more._anim=null};
+            a.oncancel=function(){};
+          }else more.hidden=true;
         };
         list.appendChild(li);
       });
