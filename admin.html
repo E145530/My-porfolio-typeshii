@@ -23,6 +23,7 @@ img{width:200px;height:200px;background:#fff;padding:8px;border-radius:12px;alig
 code{word-break:break-all}
 small{color:#aaa;font-size:13px}
 li p{white-space:pre-wrap;overflow-wrap:anywhere}
+.rm input{width:auto;margin-right:6px}
 #msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
 </style>
 </head>
@@ -53,6 +54,13 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
       <label>Date<input name="happened" type="date" required></label>
       <label>Title<input name="title" maxlength="120" required></label>
       <label>Update<textarea name="body" rows="4" maxlength="1000" required></textarea></label>
+      <label>Photo (optional)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <label class="rm" data-k="photo" hidden><span><input type="checkbox" name="rm_photo"> Remove current photo</span></label>
+      <label>Video (optional)<input name="video" type="file" accept="video/*"></label>
+      <label class="rm" data-k="video" hidden><span><input type="checkbox" name="rm_video"> Remove current video</span></label>
+      <label>Music (optional)<input name="music" type="file" accept="audio/*"></label>
+      <label class="rm" data-k="music" hidden><span><input type="checkbox" name="rm_music"> Remove current music</span></label>
+      <small>Up to 50 MB per file. Uploaded files are public.</small>
       <div class="row"><button class="main" id="save">Publish</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
     </form>
     <h2>Published</h2>
@@ -66,7 +74,10 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
 <script>
 (function(){
   var $=function(id){return document.getElementById(id)},msg=$('msg'),login=$('login'),mfa=$('mfa'),dash=$('dash'),edit=$('edit');
-  var C=window.GK_CONFIG||{},db,factor,editing=null,idle;
+  var C=window.GK_CONFIG||{},db,factor,editing=null,old=null,idle;
+  var KINDS=['photo','video','music'],BUCKET='updates-media';
+  function drop(paths){paths=paths.filter(Boolean);return paths.length?db.storage.from(BUCKET).remove(paths):null}
+  function current(u){old=u;document.querySelectorAll('.rm').forEach(function(l){l.hidden=!(u&&u[l.dataset.k])})}
   function say(t){msg.textContent=t||''}
   function show(el){[login,mfa,dash].forEach(function(e){e.hidden=e!==el})}
   if(!C.url||!C.key)return say('Not set up yet: add your Supabase URL and key to config.js (see SETUP.md).');
@@ -107,14 +118,29 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
     $('qr').removeAttribute('src');$('secret').textContent='';await next();
   });
   function reset(){
-    editing=null;edit.reset();var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    editing=null;edit.reset();current(null);var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
     edit.happened.value=d.toISOString().slice(0,10);$('save').textContent='Publish';$('cancel').hidden=true;
   }
   run(edit,async function(){
     var row={happened:edit.happened.value,title:edit.title.value.trim(),body:edit.body.value.trim()};
-    var t=db.from('life_updates');
-    var saved=ok(await (editing?t.update(row).eq('id',editing):t.insert(row)).select());
-    if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    var added=[],replaced=[];
+    try{
+      for(var k of KINDS){
+        var file=edit[k].files[0];
+        if(file){
+          if(file.size>52428800)throw new Error('The '+k+' is over 50 MB.');
+          say('Uploading '+k+'...');
+          var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+          ok(await db.storage.from(BUCKET).upload(path,file,{contentType:file.type}));
+          added.push(path);row[k]=path;
+        }else if(edit['rm_'+k].checked)row[k]=null;
+        if(k in row&&old&&old[k])replaced.push(old[k]);
+      }
+      var t=db.from('life_updates');
+      var saved=ok(await (editing?t.update(row).eq('id',editing):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop(added);throw x}
+    await drop(replaced);
     reset();say('Saved. It is now on your website.');await load();
   });
   $('cancel').onclick=reset;
@@ -126,12 +152,12 @@ li p{white-space:pre-wrap;overflow-wrap:anywhere}
     rows.forEach(function(u){
       var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
       row.className='row';e.type=d.type='button';
-      e.onclick=function(){editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
+      e.onclick=function(){edit.reset();current(u);editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
       d.onclick=async function(){
         if(!confirm('Delete "'+u.title+'"?'))return;
-        try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
+        try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop(KINDS.map(function(k){return u[k]}));if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
       };
-      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),row);list.appendChild(li);
+      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),el('small',KINDS.filter(function(k){return u[k]}).join(' · ')),row);list.appendChild(li);
     });
   }
   async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';reset();show(login);say(t)}

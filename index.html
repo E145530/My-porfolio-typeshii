@@ -14,7 +14,7 @@ html{scroll-behavior:smooth;scroll-padding-top:calc(env(safe-area-inset-top,0px)
 button,a,#sig{outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 button:focus,a:focus,#sig:focus{outline:none}
 button:focus-visible,a:focus-visible{outline:1px solid rgba(255,255,255,.6);outline-offset:4px}
-video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-play-button,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-overlay-play-button,video::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
+#sig video::-webkit-media-controls,#sig video::-webkit-media-controls-panel,#sig video::-webkit-media-controls-play-button,#sig video::-webkit-media-controls-start-playback-button,#sig video::-webkit-media-controls-overlay-play-button,#sig video::-webkit-media-controls-enclosure{display:none!important;-webkit-appearance:none;opacity:0;pointer-events:none}
 html,body{background:var(--bg);color:var(--fg);font-family:var(--sans)}
 body{overflow:hidden;min-height:100%;position:relative}
 body.entered{overflow-x:hidden;overflow-y:auto}
@@ -293,6 +293,15 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 /* life updates (home) */
 #updates[hidden]{display:none}
 #updates p{white-space:pre-line;overflow-wrap:anywhere}
+#updates li:has(details){padding:0}
+#updates summary{display:block;position:relative;padding:18px 48px 14px 20px;cursor:pointer;list-style:none}
+#updates summary::-webkit-details-marker{display:none}
+#updates summary::after{content:"+";position:absolute;right:20px;top:50%;translate:0 -50%;font:300 24px var(--sans);color:var(--accent)}
+#updates details[open] summary::after{content:"\2212"}
+#updates summary:focus-visible{outline:1px solid var(--accent);border-radius:18px}
+#updates .more{display:flex;flex-direction:column;gap:12px;padding:0 20px 20px}
+#updates .more img,#updates .more video{width:100%;max-height:70svh;object-fit:contain;border-radius:12px}
+#updates .more audio{width:100%}
 #updates{width:min(560px,100% - 32px);margin-top:14svh;opacity:0;transform:translateY(12px)}
 body.entered #updates{animation:rise 1s ease 2.2s forwards}
 body.intro-done #updates{animation:none;opacity:1;transform:none}
@@ -607,11 +616,28 @@ body.intro-done #updates{animation:none;opacity:1;transform:none}
   fetch(C.url.replace(/\/$/,'')+'/rest/v1/life_updates?select=*&order=happened.desc,id.desc&limit=5',{headers:{apikey:C.key}})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(rows){
+      var base=C.url.replace(/\/$/,'')+'/storage/v1/object/public/updates-media/';
+      function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
       rows.forEach(function(u){
-        var li=document.createElement('li');
-        [['span',new Date(u.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})],['h3',u.title],['p',u.body]].forEach(function(x){var e=document.createElement(x[0]);e.textContent=x[1];if(x[0]==='span')e.className='when';li.appendChild(e)});
-        list.appendChild(li);
+        var li=el('li'),d=el('details'),s=el('summary'),more=el('div','more');
+        s.appendChild(el('span','when',new Date(u.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})));
+        s.appendChild(el('h3','',u.title));
+        more.appendChild(el('p','',u.body));
+        [['photo','img'],['video','video'],['music','audio']].forEach(function(x){
+          if(!u[x[0]])return;
+          var m=el(x[1]);
+          if(x[1]==='img'){m.alt=u.title;m.loading='lazy'}else{m.controls=true;m.preload='metadata';m.setAttribute('playsinline','')}
+          m.dataset.src=base+encodeURIComponent(u[x[0]]);more.appendChild(m);
+        });
+        /* media loads only once opened, and stops when closed */
+        d.addEventListener('toggle',function(){
+          more.querySelectorAll('[data-src]').forEach(function(m){if(d.open){if(!m.src)m.src=m.dataset.src}else if(m.pause)m.pause()});
+        });
+        d.append(s,more);li.appendChild(d);list.appendChild(li);
       });
+      /* one thing plays at a time, and leaving Home stops it */
+      list.addEventListener('play',function(e){list.querySelectorAll('video,audio').forEach(function(m){if(m!==e.target)m.pause()})},true);
+      window.addEventListener('hashchange',function(){list.querySelectorAll('video,audio').forEach(function(m){m.pause()})});
       box.hidden=!rows.length;
     })
     .catch(function(e){console.warn('Life updates unavailable',e)});
