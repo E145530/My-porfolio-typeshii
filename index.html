@@ -253,6 +253,13 @@ html[data-theme=midnight] #lens .g .lk{color:#2bff5c}
 html[data-theme=midnight] #lens .b .lk{color:#2b5cff}
 html[data-theme=midnight] #planet::after{box-shadow:none;background:radial-gradient(ellipse 34% 20% at 34% 20%,rgba(255,255,255,.8),rgba(255,255,255,0) 100%),radial-gradient(ellipse 58% 12% at 50% 93%,rgba(190,240,255,.35),transparent 100%);-webkit-mask:none;mask:none}
 
+/* sakura dusk: the planet is a slowly rotating, glowing sakura flower (sakura.png sits next to index.html) */
+html[data-theme=sakura] #planet{animation:none;filter:none}
+html[data-theme=sakura] #planet::before{display:block;content:"";position:absolute;inset:-3px;border:0;opacity:1;z-index:auto;clip-path:none;box-shadow:none;-webkit-mask:none;mask:none;background:url(sakura.png) center/contain no-repeat;background-blend-mode:normal;animation:sakuraSpin 18s linear infinite,sakuraGlow 3.2s ease-in-out infinite}
+@keyframes sakuraSpin{from{rotate:0deg}to{rotate:360deg}}
+@keyframes sakuraGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(255,158,193,.85)) drop-shadow(0 0 14px rgba(255,158,193,.45))}50%{filter:drop-shadow(0 0 9px rgba(255,190,214,1)) drop-shadow(0 0 26px rgba(255,158,193,.7))}}
+@media (prefers-reduced-motion:reduce){html[data-theme=sakura] #planet::before{animation:none;filter:drop-shadow(0 0 8px rgba(255,158,193,.8))}}
+
 /* neon glitch: glowing white circle that shifts between lime and magenta, with RGB-split slice glitches */
 html[data-theme=neon] #planet::before,html[data-theme=neon] #planet::after{display:block;content:"";position:absolute;inset:6px;border:0;rotate:0deg;opacity:1;z-index:auto;clip-path:none;border-radius:50%;-webkit-mask:none;mask:none;background-blend-mode:normal}
 html[data-theme=neon] #planet::before{background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px),radial-gradient(circle at 42% 38%,#fff 0 60%,#f4f4f4 100%);background-color:#fff;box-shadow:0 0 8px 2px #fff,0 0 22px 6px #c6ff3d,0 0 54px 14px #c6ff3d;animation:nShift 2.8s ease-in-out infinite,nJit 2.4s steps(1,end) infinite,nFlick 3.7s steps(1,end) infinite}
