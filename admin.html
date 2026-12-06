@@ -30,7 +30,7 @@ select{font:inherit;font-size:16px;color:#fff;background:#000;border:1px solid #
 input[type=color]{padding:2px 4px;height:44px;cursor:pointer}
 input[type=checkbox]{width:auto}
 label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15px}
-.tabs{display:flex;gap:10px;margin-bottom:20px}.tabs button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}.tabs button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
 .srow{display:grid;grid-template-columns:120px 1fr 44px;gap:8px}.srow button{padding:0;min-height:44px}
 #msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
@@ -68,7 +68,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -142,6 +142,29 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="fontlist"></ul>
     </div>
+    <div id="tab-music" hidden>
+    <h2>Vinyl</h2>
+    <form id="trform">
+      <label>Song title<input name="ttitle" maxlength="120" required></label>
+      <label>Artist<input name="tartist" maxlength="120"></label>
+      <label>Audio file (mp3, m4a, ogg, wav)<input name="tfile" type="file" accept="audio/*" required></label>
+      <small>Uploaded files are public. Only add music you have the right to share. The song marked "Playing now" is what the vinyl starts with; the other songs play with Next and Previous.</small>
+      <button class="main" id="trsave">Add song</button>
+    </form>
+    <ul id="trlist"></ul>
+    </div>
+    <div id="tab-soc" hidden>
+    <h2>Socials</h2>
+    <form id="soform">
+      <label>Platform<select name="splat"></select></label>
+      <label>Name shown (optional, e.g. @theglazykid)<input name="slabel" maxlength="60"></label>
+      <label>Link<input name="surl" type="url" maxlength="300" placeholder="https://..." required></label>
+      <label>Order (1 shows first)<input name="ssort" type="number" min="0" max="999" value="1"></label>
+      <button class="main" id="sosave">Add social</button>
+      <button type="button" id="socancel" hidden>Cancel</button>
+    </form>
+    <ul id="solist"></ul>
+    </div>
     <p style="margin-top:24px" class="row"><button type="button" class="out">Sign out</button></p>
   </div>
 </main>
@@ -184,7 +207,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -468,13 +491,83 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       li.append(el('small','No. '+u.sort+' · '+u.font),el('strong',u.name),el('p',u.bio),el('small',(u.socials||[]).length+' socials · '+(u.videos||[]).length+' videos · '+(u.logo?'logo':'no logo')+' · '+(u.bg_image?'picture bg':'no picture bg')),row);list.appendChild(li);
     });
   }
+
+  /* ---------- vinyl songs ---------- */
+  var trRows=[];
+  run($('trform'),async function(){
+    var f=$('trform'),file=f.elements.tfile.files[0];
+    if(!file||!/^audio\//.test(file.type))throw new Error('Choose an audio file.');
+    if(file.size>52428800)throw new Error(file.name+' is over 50 MB.');
+    var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'');
+    say('Uploading song...');
+    ok(await db.storage.from(BUCKET).upload(path,file,{contentType:file.type}));
+    try{
+      var first=!trRows.length;
+      var saved=ok(await db.from('tracks').insert({title:f.elements.ttitle.value.trim(),artist:f.elements.tartist.value.trim(),audio:path,sort:trRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1,active:first}).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop([path]);throw x}
+    f.reset();say('Song added.');await trLoad();
+  });
+  async function trLoad(){
+    trRows=ok(await db.from('tracks').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('trlist');list.textContent='';
+    if(!trRows.length)list.appendChild(el('small','No songs yet. The vinyl shows the demo until you add one.'));
+    trRows.forEach(function(t){
+      var li=document.createElement('li'),row=el('div',''),pl=el('button',t.active?'Playing now':'Play this one'),d=el('button','Delete'),au=document.createElement('audio');
+      row.className='row';pl.type=d.type='button';pl.disabled=!!t.active;
+      au.controls=true;au.preload='none';au.src=pub(t.audio);au.style.width='100%';
+      pl.onclick=async function(){
+        try{ok(await db.from('tracks').update({active:false}).eq('active',true).select());var r=ok(await db.from('tracks').update({active:true}).eq('id',t.id).select());if(!r.length)throw new Error('Not saved.');say('Now playing on the vinyl: '+t.title);await trLoad()}catch(x){say(x.message);await trLoad()}
+      };
+      d.onclick=async function(){
+        if(!confirm('Delete "'+t.title+'"?'))return;
+        try{var gone=ok(await db.from('tracks').delete().eq('id',t.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([t.audio]);
+          if(t.active){var left=trRows.filter(function(x){return x.id!==t.id})[0];if(left)ok(await db.from('tracks').update({active:true}).eq('id',left.id).select())}
+          say('Deleted.');await trLoad()}catch(x){say(x.message)}
+      };
+      row.append(pl,d);li.append(el('strong',t.title),el('small',t.artist||'No artist'),au,row);list.appendChild(li);
+    });
+  }
+
+  /* ---------- social links ---------- */
+  var soRows=[],soEd=null,sf=$('soform');
+  PL.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sf.elements.splat.appendChild(op)});
+  function soReset(){
+    soEd=null;sf.reset();sf.elements.ssort.value=soRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('sosave').textContent='Add social';$('socancel').hidden=true;
+  }
+  $('socancel').onclick=soReset;
+  run(sf,async function(){
+    var url=sf.elements.surl.value.trim();
+    if(!/^https?:\/\//i.test(url))throw new Error('The link must start with https://');
+    var row={platform:sf.elements.splat.value,label:sf.elements.slabel.value.trim(),url:url,sort:parseInt(sf.elements.ssort.value,10)||0};
+    var t=db.from('social_links');
+    var saved=ok(await (soEd?t.update(row).eq('id',soEd):t.insert(row)).select());
+    if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    say('Saved. It is now in the Socials pane.');await soLoad();soReset();
+  });
+  async function soLoad(){
+    soRows=ok(await db.from('social_links').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('solist');list.textContent='';
+    if(!soRows.length)list.appendChild(el('small','No social links yet.'));
+    soRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete'),name=(PL.filter(function(p){return p[0]===u.platform})[0]||[0,u.platform])[1];
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){soReset();soEd=u.id;sf.elements.splat.value=u.platform;sf.elements.slabel.value=u.label||'';sf.elements.surl.value=u.url;sf.elements.ssort.value=u.sort;$('sosave').textContent='Save changes';$('socancel').hidden=false;sf.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete this '+name+' link?'))return;
+        try{var gone=ok(await db.from('social_links').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(soEd===u.id)soReset();say('Deleted.');await soLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+' · '+name),el('strong',u.label||name),el('p',u.url),row);list.appendChild(li);
+    });
+  }
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      $('tab-updates').hidden=b.dataset.tab!=='updates';$('tab-ids').hidden=b.dataset.tab!=='ids';say('');
+      ['updates','ids','music','soc'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
