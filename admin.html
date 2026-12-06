@@ -91,7 +91,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
       <div><small>Social accounts for this identity (up to 6). The buttons open these links.</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add social</button></div>
       <label>If there are no social accounts, show<select name="hidden"><option value="Hidden Identity">Hidden Identity</option><option value="Identity Dropped">Identity Dropped</option></select></label>
-      <label>Font<select name="font"><option value="nexa">Nexa Heavy</option><option value="orbitron">Orbitron</option><option value="cinzel">Cinzel</option></select></label>
+      <label>Font (add more under "Fonts" below)<select name="font"></select></label>
       <div class="cols">
         <label>Card<input name="bg" type="color" value="#0a1230"></label>
         <label>Text<input name="ink" type="color" value="#eafcff"></label>
@@ -104,6 +104,14 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     </form>
     <h2>Identities</h2>
     <ul id="idlist"></ul>
+    <h2>Fonts</h2>
+    <form id="fontform">
+      <label>Font name<input name="fname" maxlength="40" required></label>
+      <label>Font file (.ttf, .otf, .woff or .woff2)<input name="ffile" type="file" accept=".ttf,.otf,.woff,.woff2" required></label>
+      <small>Only upload fonts you have the licence to put on a website. Uploaded files are public. Once added, pick it in the Font menu of any identity.</small>
+      <button class="main" id="fontsave">Add font</button>
+    </form>
+    <ul id="fontlist"></ul>
     </div>
     <p style="margin-top:24px" class="row"><button type="button" class="out">Sign out</button></p>
   </div>
@@ -147,7 +155,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await idLoad();idReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -285,6 +293,50 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     await drop(replaced);
     say('Saved. It is now on your website.');await idLoad();idReset();
   });
+
+  /* ---------- fonts ---------- */
+  var fontRows=[],BUILTIN=[['nexa','Nexa Heavy'],['orbitron','Orbitron'],['cinzel','Cinzel']];
+  function fontOptions(keep){
+    var sel=F('font'),cur=keep||sel.value||'nexa';sel.textContent='';
+    BUILTIN.concat(fontRows.map(function(f){return ['f'+f.id,f.name]})).forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sel.appendChild(op)});
+    sel.value=Array.from(sel.options).some(function(o){return o.value===cur})?cur:'nexa';
+  }
+  var FT={ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'};
+  run($('fontform'),async function(){
+    var ff=$('fontform'),file=ff.elements.ffile.files[0],ext=file&&(file.name.split('.').pop()||'').toLowerCase();
+    if(!file||!FT[ext])throw new Error('Choose a .ttf, .otf, .woff or .woff2 file.');
+    if(file.size>52428800)throw new Error(file.name+' is over 50 MB.');
+    var path=crypto.randomUUID()+'.'+ext;
+    say('Uploading font...');
+    ok(await db.storage.from(BUCKET).upload(path,file,{contentType:FT[ext]}));
+    try{
+      var saved=ok(await db.from('fonts').insert({name:ff.elements.fname.value.trim(),path:path}).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop([path]);throw x}
+    ff.reset();say('Font added. Choose it in the Font menu of an identity.');await fontLoad();
+  });
+  async function fontLoad(){
+    fontRows=ok(await db.from('fonts').select('*').order('id',{ascending:true}));
+    fontOptions();
+    var list=$('fontlist');list.textContent='';
+    if(!fontRows.length)list.appendChild(el('small','No custom fonts yet.'));
+    fontRows.forEach(function(f){
+      var li=document.createElement('li'),pv=el('p','Aa Bb 123  DZMAA'),d=el('button','Delete'),fam='AdminF'+f.id;
+      try{new FontFace(fam,'url("'+pub(f.path)+'")',{weight:'100 900'}).load().then(function(x){document.fonts.add(x);pv.style.fontFamily='"'+fam+'",sans-serif'},function(){pv.textContent='(preview unavailable)'})}catch(e){}
+      pv.style.fontSize='24px';
+      d.type='button';
+      d.onclick=async function(){
+        var used=idRows.filter(function(r){return r.font==='f'+f.id});
+        if(!confirm('Delete font "'+f.name+'"?'+(used.length?'\n'+used.length+' identit'+(used.length>1?'ies use':'y uses')+' it and will switch to Nexa Heavy.':'')))return;
+        try{
+          if(used.length)ok(await db.from('identities').update({font:'nexa'}).eq('font','f'+f.id).select());
+          var gone=ok(await db.from('fonts').delete().eq('id',f.id).select());if(!gone.length)throw new Error('Not deleted.');
+          await drop([f.path]);say('Font deleted.');await fontLoad();await idLoad();
+        }catch(x){say(x.message)}
+      };
+      li.append(el('strong',f.name),pv,d);list.appendChild(li);
+    });
+  }
   async function idLoad(){
     idRows=ok(await db.from('identities').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
     var list=$('idlist');list.textContent='';
@@ -294,7 +346,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       row.className='row';e.type=d.type='button';
       e.onclick=function(){
         idReset();idOld=u;idEd=u.id;idHave(u);
-        F('nm').value=u.name;F('tag').value=u.tag;F('bio').value=u.bio;F('sort').value=u.sort;F('font').value=u.font;
+        F('nm').value=u.name;F('tag').value=u.tag;F('bio').value=u.bio;F('sort').value=u.sort;fontOptions(u.font);
         ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;
         F('hidden').value=u.hidden_label||'Hidden Identity';$('stats').textContent='';(u.socials||[]).forEach(function(x){addStat(x.platform,x.url)});if(!(u.socials||[]).length)addStat();
         $('idsave').textContent='Save changes';$('idcancel').hidden=false;idf.scrollIntoView({behavior:'smooth'});
@@ -313,7 +365,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       $('tab-updates').hidden=b.dataset.tab!=='updates';$('tab-ids').hidden=b.dataset.tab!=='ids';say('');
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});

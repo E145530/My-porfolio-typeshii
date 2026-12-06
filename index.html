@@ -747,8 +747,8 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   var PL={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',x:'X',twitch:'Twitch',discord:'Discord',github:'GitHub',facebook:'Facebook',spotify:'Spotify',snapchat:'Snapchat',threads:'Threads',website:'Website'};
   function socialLinks(a){return (Array.isArray(a)?a:[]).filter(function(x){return x&&/^https?:\/\//i.test(String(x.url||''))}).slice(0,6).map(function(x){return {url:String(x.url),label:PL[x.platform]||'Link'}})}
   function idCard(c,i){
-    var vids=Array.isArray(c.videos)?c.videos:[],so=socialLinks(c.socials),font=/^(nexa|orbitron|cinzel)$/.test(c.font)?c.font:'nexa',bg=hx(c.bg,'#0a1230');
-    var vars='--bg:'+bg+';--ink:'+hx(c.ink,'#eafcff')+';--c1:'+hx(c.c1,'#00e5ff')+';--c2:'+hx(c.c2,'#7a5cff')+';--c3:'+hx(c.c3,'#ff3ec8');
+    var vids=Array.isArray(c.videos)?c.videos:[],so=socialLinks(c.socials),font=/^(nexa|orbitron|cinzel)$/.test(c.font)?c.font:/^f\d{1,12}$/.test(c.font)&&FONTS[c.font]?'custom':'nexa',bg=hx(c.bg,'#0a1230');
+    var vars='--bg:'+bg+';--ink:'+hx(c.ink,'#eafcff')+';--c1:'+hx(c.c1,'#00e5ff')+';--c2:'+hx(c.c2,'#7a5cff')+';--c3:'+hx(c.c3,'#ff3ec8')+(font==='custom'?';--idfont:Cf'+c.font.slice(1)+',system-ui,sans-serif':'');
     var em=c.logo?'<img src="'+esc(media(c.logo))+'" alt="'+esc(c.name)+' logo">':'<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 54,19 54,45 32,58 10,45 10,19"/><path d="M36 14 24 34h8l-4 16 14-22h-9z"/></svg>';
     return '<article class="idc'+(vids.length?' hasvid':'')+'" data-i="'+i+'" data-font="'+font+'" style="'+vars+'" aria-label="'+esc(c.name)+'"><div class="idc-bg"></div><div class="idc-foil"></div><div class="idc-glare"></div><div class="idc-fx" aria-hidden="true"></div><header><span>No. '+(i<9?'0':'')+(i+1)+'</span><span>'+esc(c.tag)+'</span></header><div class="emblem">'+em+'</div><h3>'+esc(c.name)+'</h3><p class="bio">'+esc(c.bio)+'</p>'+(so.length?'<ul class="socials">'+so.map(function(x){return '<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(c.name)+' on '+esc(x.label)+'">'+esc(x.label)+'</a></li>'}).join('')+'</ul>':'<p class="gone">'+esc(c.hidden_label==='Identity Dropped'?'Identity Dropped':'Hidden Identity')+'</p>')+'</article>';
   }
@@ -756,11 +756,20 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     IDROWS=rows;
     return rows.length?'<div class="idgrid">'+rows.map(idCard).join('')+'</div>':'<div class="card idnone"><p>No identities yet.</p></div>';
   }
+  var FONTS={};
+  function regFonts(list){
+    (Array.isArray(list)?list:[]).forEach(function(f){
+      var k='f'+f.id;if(FONTS[k]||!f.path)return;FONTS[k]=true;
+      try{new FontFace('Cf'+f.id,'url("'+media(f.path)+'")',{weight:'100 900',display:'swap'}).load().then(function(x){document.fonts.add(x)},function(){})}catch(e){}
+    });
+  }
   function loadIds(cb){
     var C=window.GK_CONFIG||{};
     if(!C.url||!C.key)return cb(FALLBACK);
-    fetch(C.url.replace(/\/$/,'')+'/rest/v1/identities?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}})
-      .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){cb(Array.isArray(d)?d:FALLBACK)},function(){cb(FALLBACK)});
+    var H={headers:{apikey:C.key}},u=C.url.replace(/\/$/,'')+'/rest/v1/';
+    function j(r){if(!r.ok)throw 0;return r.json()}
+    Promise.all([fetch(u+'identities?select=*&order=sort.asc,id.asc',H).then(j),fetch(u+'fonts?select=*',H).then(j).catch(function(){return []})])
+      .then(function(r){regFonts(r[1]);cb(Array.isArray(r[0])?r[0]:FALLBACK)},function(){cb(FALLBACK)});
   }
   /* per-card effects: set IDFX.dzmaa or IDFX.daaemortion to function(card,layer){ draw into layer; optionally return a cleanup function } */
   var IDFX={},idOff=[],idTilt=null;
