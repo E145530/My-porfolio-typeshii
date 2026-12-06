@@ -91,6 +91,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       <label>Background videos (up to 6, they loop in order)<input name="videos" type="file" multiple accept="video/*"></label>
       <div class="have" data-k="idvideos"></div>
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
+      <label class="chk"><input name="mascot" type="checkbox"> Little character on this card (walks, sits, lies down and chats)</label>
       <div><small>Social accounts for this identity (up to 6). The buttons open these links.</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add social</button></div>
       <label>If there are no social accounts, show<select name="hidden"><option value="Hidden Identity">Hidden Identity</option><option value="Identity Dropped">Identity Dropped</option></select></label>
       <label>Font (add more under "Fonts" below)<select name="font"></select></label>
@@ -269,7 +270,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     var socials=Array.from($('stats').children).map(function(r){return {platform:r.querySelector('select').value,url:r.querySelector('input').value.trim()}}).filter(function(x){return x.url});
     var bad=socials.filter(function(x){return !/^https?:\/\//i.test(x.url)})[0];
     if(bad)throw new Error('Social links must start with https://  ('+bad.url+')');
-    var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,socials:socials,hidden_label:F('hidden').value};
+    var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,mascot:F('mascot').checked,socials:socials,hidden_label:F('hidden').value};
     var gone=Array.from(idf.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
     var vids=((idOld&&idOld.videos)||[]).filter(keep),logo=idOld&&idOld.logo&&keep(idOld.logo)?idOld.logo:null,bgi=idOld&&idOld.bg_image&&keep(idOld.bg_image)?idOld.bg_image:null,newBg=F('bgimg').files[0];
@@ -349,7 +350,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       e.onclick=function(){
         idReset();idOld=u;idEd=u.id;idHave(u);
         F('nm').value=u.name;F('tag').value=u.tag;F('bio').value=u.bio;F('sort').value=u.sort;fontOptions(u.font);
-        ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;
+        ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;F('mascot').checked=!!u.mascot;
         F('hidden').value=u.hidden_label||'Hidden Identity';$('stats').textContent='';(u.socials||[]).forEach(function(x){addStat(x.platform,x.url)});if(!(u.socials||[]).length)addStat();
         $('idsave').textContent='Save changes';$('idcancel').hidden=false;idf.scrollIntoView({behavior:'smooth'});
       };
