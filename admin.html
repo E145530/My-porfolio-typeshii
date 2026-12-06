@@ -148,6 +148,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       <label>Song title<input name="ttitle" maxlength="120" required></label>
       <label>Artist<input name="tartist" maxlength="120"></label>
       <label>Audio file (mp3, m4a, ogg, wav)<input name="tfile" type="file" accept="audio/*" required></label>
+      <label>Album cover (optional, shows on the vinyl)<input name="tcover" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
       <small>Uploaded files are public. Only add music you have the right to share. The song marked "Playing now" is what the vinyl starts with; the other songs play with Next and Previous.</small>
       <button class="main" id="trsave">Add song</button>
     </form>
@@ -498,14 +499,17 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var f=$('trform'),file=f.elements.tfile.files[0];
     if(!file||!/^audio\//.test(file.type))throw new Error('Choose an audio file.');
     if(file.size>52428800)throw new Error(file.name+' is over 50 MB.');
-    var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'');
+    var cv=f.elements.tcover.files[0];
+    if(cv&&(!/^image\//.test(cv.type)||cv.size>8388608))throw new Error('The cover must be a picture up to 8 MB.');
+    var path=crypto.randomUUID()+'.'+(file.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,''),cpath=null;
     say('Uploading song...');
     ok(await db.storage.from(BUCKET).upload(path,file,{contentType:file.type}));
     try{
+      if(cv){cpath=crypto.randomUUID()+'.'+(cv.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');ok(await db.storage.from(BUCKET).upload(cpath,cv,{contentType:cv.type}))}
       var first=!trRows.length;
-      var saved=ok(await db.from('tracks').insert({title:f.elements.ttitle.value.trim(),artist:f.elements.tartist.value.trim(),audio:path,sort:trRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1,active:first}).select());
+      var saved=ok(await db.from('tracks').insert({title:f.elements.ttitle.value.trim(),artist:f.elements.tartist.value.trim(),audio:path,cover:cpath,sort:trRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1,active:first}).select());
       if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
-    }catch(x){await drop([path]);throw x}
+    }catch(x){await drop([path,cpath]);throw x}
     f.reset();say('Song added.');await trLoad();
   });
   async function trLoad(){
@@ -516,16 +520,22 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       var li=document.createElement('li'),row=el('div',''),pl=el('button',t.active?'Playing now':'Play this one'),d=el('button','Delete'),au=document.createElement('audio');
       row.className='row';pl.type=d.type='button';pl.disabled=!!t.active;
       au.controls=true;au.preload='none';au.src=pub(t.audio);au.style.width='100%';
+      var cvl=document.createElement('label'),ci=document.createElement('input'),pv=document.createElement('img');
+      pv.alt='';pv.style.cssText='width:56px;height:56px;border-radius:50%;object-fit:cover;display:'+(t.cover?'block':'none');if(t.cover)pv.src=pub(t.cover);
+      ci.type='file';ci.accept='image/jpeg,image/png,image/webp,image/gif';cvl.append(t.cover?'Change album cover':'Add album cover',ci);
+      var rc=el('button','Remove cover');rc.type='button';rc.hidden=!t.cover;
+      ci.onchange=async function(){var cv=ci.files[0];if(!cv)return;var np=null;try{if(!/^image\//.test(cv.type)||cv.size>8388608)throw new Error('The cover must be a picture up to 8 MB.');np=crypto.randomUUID()+'.'+(cv.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');say('Uploading cover...');ok(await db.storage.from(BUCKET).upload(np,cv,{contentType:cv.type}));var r=ok(await db.from('tracks').update({cover:np}).eq('id',t.id).select());if(!r.length)throw new Error('Not saved.');await drop([t.cover]);say('Cover saved.');await trLoad()}catch(x){await drop([np]);say(x.message)}};
+      rc.onclick=async function(){try{var r=ok(await db.from('tracks').update({cover:null}).eq('id',t.id).select());if(!r.length)throw new Error('Not saved.');await drop([t.cover]);say('Cover removed.');await trLoad()}catch(x){say(x.message)}};
       pl.onclick=async function(){
         try{ok(await db.from('tracks').update({active:false}).eq('active',true).select());var r=ok(await db.from('tracks').update({active:true}).eq('id',t.id).select());if(!r.length)throw new Error('Not saved.');say('Now playing on the vinyl: '+t.title);await trLoad()}catch(x){say(x.message);await trLoad()}
       };
       d.onclick=async function(){
         if(!confirm('Delete "'+t.title+'"?'))return;
-        try{var gone=ok(await db.from('tracks').delete().eq('id',t.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([t.audio]);
+        try{var gone=ok(await db.from('tracks').delete().eq('id',t.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([t.audio,t.cover]);
           if(t.active){var left=trRows.filter(function(x){return x.id!==t.id})[0];if(left)ok(await db.from('tracks').update({active:true}).eq('id',left.id).select())}
           say('Deleted.');await trLoad()}catch(x){say(x.message)}
       };
-      row.append(pl,d);li.append(el('strong',t.title),el('small',t.artist||'No artist'),au,row);list.appendChild(li);
+      row.append(pl,d);li.append(el('strong',t.title),el('small',t.artist||'No artist'),pv,au,cvl,rc,row);list.appendChild(li);
     });
   }
 

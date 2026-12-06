@@ -88,6 +88,7 @@ body.entered #vinyl:hover,body.entered #vinyl:active{transform:scale(1.08)}
 #vinyl[aria-expanded=true]{box-shadow:0 0 0 2px var(--accent),0 8px 24px rgba(0,0,0,.5)}
 #vinyl i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,255,255,.2),transparent 22%,transparent 50%,rgba(255,255,255,.2) 72%,transparent),repeating-radial-gradient(circle,#0a0a0a 0 2px,#212121 3px 4px);animation:vspin 6s linear infinite}
 #vinyl i::before{content:"";position:absolute;inset:34%;border-radius:50%;background:linear-gradient(135deg,var(--accent),#6b6b6b)}
+#vinyl.cv i::before{inset:24%;background:var(--cover) center/cover}
 #vinyl i::after{content:"";position:absolute;inset:47%;border-radius:50%;background:#000}
 @keyframes vspin{to{transform:rotate(360deg)}}
 #vinyl{border:0;padding:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
@@ -97,6 +98,7 @@ body.entered #vinyl:hover,body.entered #vinyl:active{transform:scale(1.08)}
 #mp svg{width:22px;height:22px;fill:currentColor;display:block;margin:auto}
 .mp-top{display:flex;align-items:center;gap:12px}
 .mp-cover{width:56px;height:56px;flex:none;border-radius:50%;background:radial-gradient(circle,#000 0 7%,transparent 8%),linear-gradient(135deg,var(--accent),#555);box-shadow:0 0 0 1px var(--line);animation:vspin 5s linear infinite;animation-play-state:paused}
+#mp .mp-cover.cv{background:radial-gradient(circle,#000 0 7%,transparent 8%),var(--cover) center/cover}
 #mp.playing .mp-cover{animation-play-state:running}
 .mp-meta{flex:1;min-width:0}
 .mp-meta b{display:block;font:400 16px var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -787,6 +789,9 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   document.addEventListener('keydown',function(e){if(e.key==='Escape')openMp(false)});
   function goTrack(i,play){
     if(!TR.length)return;ti=(i+TR.length)%TR.length;var t=TR[ti];
+    var cvr=t.cover?'url("'+media(t.cover).replace(/"/g,'%22')+'")':'';
+    if(cvr)document.documentElement.style.setProperty('--cover',cvr);
+    vin.classList.toggle('cv',!!cvr);mp.querySelector('.mp-cover').classList.toggle('cv',!!cvr);
     mt.textContent=t.title;ma.textContent=t.artist||'';ma.hidden=!t.artist;pos=0;DUR=0;te.textContent='0:00';drawMp();
     au.src=media(t.audio);
     if(play){var p=au.play();if(p&&p.catch)p.catch(function(){setPlay(false)})}
