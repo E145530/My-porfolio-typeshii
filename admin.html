@@ -80,6 +80,10 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       <div class="have" data-k="videos"></div>
       <label>Music (optional)<input name="music" type="file" accept="audio/*"></label>
       <div class="have" data-k="music"></div>
+      <label>Link (optional)<input name="link" type="url" maxlength="300" placeholder="https://..."></label>
+      <label>Link button text (optional, e.g. Watch on YouTube)<input name="linklabel" maxlength="60"></label>
+      <label>File to download (optional, any type, up to 50 MB)<input name="file" type="file"></label>
+      <div class="have" data-k="file"></div>
       <label>Feed thumbnail<select name="thumb"><option value="auto">Automatic</option><option value="photo">Picture (first photo)</option><option value="video">Video (first video)</option><option value="music">Music player</option><option value="none">None (title only)</option></select></label>
       <small>Up to 50 MB per file. Uploaded files are public.</small>
       <div class="row"><button class="main" id="save">Publish</button><button type="button" id="cancel" hidden>Cancel edit</button></div>
@@ -207,15 +211,15 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   var C=window.GK_CONFIG||{},db,factor,editing=null,old=null,idle;
   var BUCKET='updates-media';
   function drop(paths){paths=paths.filter(function(p){return p&&!/^assets\//.test(p)});return paths.length?db.storage.from(BUCKET).remove(paths):null}
-  function files(u){return (u.photos||[]).concat(u.videos||[],u.music?[u.music]:[])}
+  function files(u){return (u.photos||[]).concat(u.videos||[],u.music?[u.music]:[],u.file?[u.file]:[])}
   function current(u){
     old=u;
     edit.querySelectorAll('.have').forEach(function(box){
       var k=box.dataset.k;box.textContent='';if(!u)return;
       [].concat(u[k]||[]).forEach(function(path){
         var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');
-        if(k!=='music'){var m=document.createElement(k==='photos'?'img':'video');m.src=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;if(k==='videos'){m.muted=true;m.preload='metadata'}l.appendChild(m)}
-        c.type='checkbox';c.value=path;s.append(c,k==='music'?' Remove current music':' Remove');l.appendChild(s);box.appendChild(l);
+        if(k==='photos'||k==='videos'){var m=document.createElement(k==='photos'?'img':'video');m.src=db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;if(k==='videos'){m.muted=true;m.preload='metadata'}l.appendChild(m)}
+        c.type='checkbox';c.value=path;s.append(c,k==='music'?' Remove current music':k==='file'?' Remove current file: '+(u.file_name||'file'):' Remove');l.appendChild(s);box.appendChild(l);
       });
     });
   }
@@ -263,11 +267,14 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     edit.happened.value=d.toISOString().slice(0,10);$('save').textContent='Publish';$('cancel').hidden=true;
   }
   run(edit,async function(){
-    var row={happened:edit.happened.value,title:edit.title.value.trim(),body:edit.body.value.trim()};
+    var link=edit.link.value.trim();
+    if(link&&!/^https?:\/\//i.test(link))throw new Error('The link must start with https://');
+    var row={happened:edit.happened.value,title:edit.title.value.trim(),body:edit.body.value.trim(),link:link,link_label:link?edit.linklabel.value.trim():''};
     var gone=Array.from(edit.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
     var plan={photos:((old&&old.photos)||[]).filter(keep),videos:((old&&old.videos)||[]).filter(keep)};
     var song=old&&old.music&&keep(old.music)?old.music:null,newSong=edit.music.files[0];
+    var attach=old&&old.file&&keep(old.file)?old.file:null,attachName=attach?old.file_name:'',newFile=edit.file.files[0];
     var picks={photos:Array.from(edit.photos.files),videos:Array.from(edit.videos.files),music:newSong?[newSong]:[]};
     /* check everything before uploading anything */
     var total={photos:plan.photos.length+picks.photos.length,videos:plan.videos.length+picks.videos.length,music:song||newSong?1:0};
@@ -275,7 +282,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     if(total.videos>5)throw new Error('Up to 5 videos per update.');
     var want=edit.thumb.value;
     if(want!=='auto'&&want!=='none'&&!total[want==='music'?'music':want+'s'])throw new Error('Add a '+want+' first, or pick another thumbnail.');
-    var big=picks.photos.concat(picks.videos,picks.music).filter(function(f){return f.size>52428800})[0];
+    var big=picks.photos.concat(picks.videos,picks.music,newFile?[newFile]:[]).filter(function(f){return f.size>52428800})[0];
     if(big)throw new Error(big.name+' is over 50 MB.');
     var added=[],replaced=gone.slice();
     try{
@@ -287,6 +294,13 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
         added.push(path);
         if(k==='music'){if(song)replaced.push(song);song=path}else plan[k].push(path);
       }
+      if(newFile){
+        say('Uploading file...');
+        var fp=crypto.randomUUID()+'.'+(newFile.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+        ok(await db.storage.from(BUCKET).upload(fp,newFile,{contentType:newFile.type||'application/octet-stream'}));
+        added.push(fp);if(attach)replaced.push(attach);attach=fp;attachName=newFile.name.slice(0,120);
+      }
+      row.file=attach;row.file_name=attach?attachName:'';
       row.photos=plan.photos;row.videos=plan.videos;row.music=song;row.thumb=want;
       var t=db.from('life_updates');
       var saved=ok(await (editing?t.update(row).eq('id',editing):t.insert(row)).select());
@@ -304,12 +318,12 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     rows.forEach(function(u){
       var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
       row.className='row';e.type=d.type='button';
-      e.onclick=function(){edit.reset();current(u);editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;edit.thumb.value=u.thumb||'auto';$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
+      e.onclick=function(){edit.reset();current(u);editing=u.id;edit.happened.value=u.happened;edit.title.value=u.title;edit.body.value=u.body;edit.thumb.value=u.thumb||'auto';edit.link.value=u.link||'';edit.linklabel.value=u.link_label||'';$('save').textContent='Save changes';$('cancel').hidden=false;edit.scrollIntoView({behavior:'smooth'})};
       d.onclick=async function(){
         if(!confirm('Delete "'+u.title+'"?'))return;
         try{var gone=ok(await db.from('life_updates').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop(files(u));if(editing===u.id)reset();say('Deleted.');await load()}catch(x){say(x.message)}
       };
-      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),el('small',(u.photos||[]).length+' photos · '+(u.videos||[]).length+' videos · '+(u.music?'music':'no music')+' · thumbnail: '+(u.thumb||'auto')),row);list.appendChild(li);
+      row.append(e,d);li.append(el('small',u.happened),el('strong',u.title),el('p',u.body),el('small',(u.photos||[]).length+' photos · '+(u.videos||[]).length+' videos · '+(u.music?'music':'no music')+(u.link?' · link':'')+(u.file?' · file':'')+' · thumbnail: '+(u.thumb||'auto')),row);list.appendChild(li);
     });
   }
 
