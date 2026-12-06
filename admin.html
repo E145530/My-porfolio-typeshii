@@ -43,6 +43,8 @@ details.mf>small{display:block;margin-top:8px}
 .mfrow .mfl small{color:#aaa}
 .mfrow label.chk{font-size:13px;color:#aaa}
 details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
+#mpmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
+#mpmap .leaflet-container{background:#0b0b0b}
 </style>
 </head>
 <body>
@@ -729,7 +731,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   function mpInit(){
     if(mpMap||!window.L)return;
     mpMap=L.map('mpmap').setView([20,10],2);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19}).addTo(mpMap);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(mpMap);
     mpMap.on('click',function(e){mpSet(e.latlng.lat,e.latlng.lng)});
     if(mpPos)mpSet(mpPos.lat,mpPos.lng,10);
   }

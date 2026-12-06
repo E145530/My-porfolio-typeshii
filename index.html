@@ -169,6 +169,8 @@ section.page[data-route=map]{max-width:980px;padding-left:20px;padding-right:20p
 .mapnote{margin:12px 0 0;color:var(--muted);font:300 13px var(--sans)}
 .gkpin{width:18px;height:18px;border-radius:50%;background:var(--accent,#fff);border:3px solid #000;box-shadow:0 0 0 2px var(--accent,#fff),0 0 18px var(--accent,#fff)}
 #gkmap .leaflet-popup-content-wrapper{background:rgba(14,14,14,.96);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:16px}
+#gkmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
+#gkmap .leaflet-container{background:#0b0b0b}
 #gkmap .leaflet-popup-tip{background:rgba(14,14,14,.96)}
 #gkmap .leaflet-popup-content{margin:12px 14px;font:300 13px var(--sans);text-align:left}
 #gkmap .pp-t{font:400 16px var(--sans);margin:0 0 2px}
@@ -808,7 +810,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     function build(){
       if(map||!pins)return;
       map=L.map('gkmap',{worldCopyJump:true,minZoom:2,zoomControl:true}).setView([20,10],2);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
       pts=[];
       pins.forEach(function(r){
         if(typeof r.lat!=='number'||typeof r.lng!=='number')return;
