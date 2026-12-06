@@ -68,7 +68,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -154,6 +154,20 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="trlist"></ul>
     </div>
+    <div id="tab-info" hidden>
+    <h2>Info card</h2>
+    <form id="ifform">
+      <label>Label (e.g. Hobbies)<input name="ilabel" maxlength="60" required></label>
+      <label>Text<textarea name="ivalue" maxlength="300" rows="2"></textarea></label>
+      <label>Small note under it (optional)<input name="inote" maxlength="120"></label>
+      <label>Order (1 shows first)<input name="isort" type="number" min="0" max="999" value="1"></label>
+      <label class="chk"><input type="checkbox" name="isecret"> This is the hidden real name (shows as dots until revealed)</label>
+      <label>Short name for the big heading when revealed (only for the real name)<input name="ishort" maxlength="40" placeholder="Zakwan"></label>
+      <button class="main" id="ifsave">Add row</button>
+      <button type="button" id="ifcancel" hidden>Cancel</button>
+    </form>
+    <ul id="iflist"></ul>
+    </div>
     <div id="tab-soc" hidden>
     <h2>Socials</h2>
     <form id="soform">
@@ -208,7 +222,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -571,13 +585,46 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       row.append(e,d);li.append(el('small','No. '+u.sort+' · '+name),el('strong',u.label||name),el('p',u.url),row);list.appendChild(li);
     });
   }
+
+  /* ---------- info card ---------- */
+  var ifRows=[],ifEd=null,ff=$('ifform');
+  function ifReset(){
+    ifEd=null;ff.reset();ff.elements.isort.value=ifRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('ifsave').textContent='Add row';$('ifcancel').hidden=true;
+  }
+  $('ifcancel').onclick=ifReset;
+  run(ff,async function(){
+    var sec=ff.elements.isecret.checked;
+    var row={label:ff.elements.ilabel.value.trim(),value:ff.elements.ivalue.value.trim(),note:ff.elements.inote.value.trim(),sort:parseInt(ff.elements.isort.value,10)||0,secret:sec,short:sec?ff.elements.ishort.value.trim():''};
+    if(sec&&!row.value)throw new Error('The real name needs a text.');
+    if(sec)ok(await db.from('info_rows').update({secret:false,short:''}).eq('secret',true).neq('id',ifEd||-1).select());
+    var t=db.from('info_rows');
+    var saved=ok(await (ifEd?t.update(row).eq('id',ifEd):t.insert(row)).select());
+    if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    say('Saved. It is now on your Info card.');await ifLoad();ifReset();
+  });
+  async function ifLoad(){
+    ifRows=ok(await db.from('info_rows').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('iflist');list.textContent='';
+    if(!ifRows.length)list.appendChild(el('small','No rows yet. The website shows its built-in info until you add some.'));
+    ifRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){ifReset();ifEd=u.id;ff.elements.ilabel.value=u.label;ff.elements.ivalue.value=u.value;ff.elements.inote.value=u.note||'';ff.elements.isort.value=u.sort;ff.elements.isecret.checked=!!u.secret;ff.elements.ishort.value=u.short||'';$('ifsave').textContent='Save changes';$('ifcancel').hidden=false;ff.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.label+'"?'))return;
+        try{var gone=ok(await db.from('info_rows').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(ifEd===u.id)ifReset();say('Deleted.');await ifLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+(u.secret?' · hidden real name':'')),el('strong',u.label),el('p',u.secret?u.value+' (shows as ••••••)':u.value+(u.note?' — '+u.note:'')),row);list.appendChild(li);
+    });
+  }
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
+      ['updates','ids','music','soc','info'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});

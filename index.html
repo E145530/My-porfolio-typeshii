@@ -816,12 +816,19 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   /* ---- orbit pane ---- */
   var paneOn=null,pane=document.createElement('section'),h1=home.querySelector('h1'),sigA=null,rvT=[],NICK=h1.textContent,PD={socials:['Socials','Cards fan out here, one platform at a time.'],identity:['Other Identities','Dzmaa and DaaEmorTion, foil and all.']};
   pane.id='pane';pane.setAttribute('aria-live','polite');orbit.insertAdjacentElement('afterend',pane);h1.dataset.text=NICK;
-  var INFO='<div class="card"><div class="idtop"><div class="av" id="av"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="29"/><circle class="cd" cx="32" cy="32" r="29"/></svg><span>GK</span></div><div class="who"><b>ID card</b><small>The Glazy Kid</small></div></div><dl>'
-   +'<div><dt>Nickname</dt><dd>The Glazy Kid</dd></div><div><dt>Real name</dt><dd id="rn">••••••</dd></div>'
-   +'<div><dt>Hobbies</dt><dd>Side A: taking pictures, drawing. Side B: playing music, coding.</dd></div>'
-   +'<div><dt>Personality</dt><dd>Ambivert (maybe)</dd></div><div><dt>Role</dt><dd>Student</dd></div>'
-   +'<div><dt>Medical condition</dt><dd>Broken bone in the left hand<em>in a cast</em></dd></div>'
-   +'<div><dt>Nationality</dt><dd>Malaysian</dd></div></dl><button type="button" id="again">Reveal again</button></div>';
+  var INFOROWS=[{label:'Nickname',value:'The Glazy Kid'},{label:'Real name',value:'Muhammad Zakwan Bin Azmi',secret:true,short:'Zakwan'},{label:'Hobbies',value:'Side A: taking pictures, drawing. Side B: playing music, coding.'},{label:'Personality',value:'Ambivert (maybe)'},{label:'Role',value:'Student'},{label:'Medical condition',value:'Broken bone in the left hand',note:'in a cast'},{label:'Nationality',value:'Malaysian'}],REAL='Muhammad Zakwan Bin Azmi',SHORT='Zakwan';
+  function setInfo(rows){
+    INFOROWS=rows;var sec=rows.filter(function(r){return r.secret})[0];
+    REAL=sec?sec.value:'';SHORT=sec?(sec.short||sec.value.split(' ')[0]):'';
+  }
+  function infoHtml(){
+    return '<div class="card"><div class="idtop"><div class="av" id="av"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="trk" cx="32" cy="32" r="29"/><circle class="cd" cx="32" cy="32" r="29"/></svg><span>GK</span></div><div class="who"><b>ID card</b><small>The Glazy Kid</small></div></div><dl>'+INFOROWS.map(function(r){return '<div><dt>'+esc(r.label)+'</dt><dd'+(r.secret?' id="rn"':'')+'>'+(r.secret?'••••••':esc(r.value))+(r.note?'<em>'+esc(r.note)+'</em>':'')+'</dd></div>'}).join('')+'</dl><button type="button" id="again">Reveal again</button></div>';
+  }
+  function loadInfo(){
+    var C=window.GK_CONFIG||{};if(!C.url||!C.key)return;
+    fetch(C.url.replace(/\/$/,'')+'/rest/v1/info_rows?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){if(Array.isArray(rows)&&rows.length)setInfo(rows)}).catch(function(){});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadInfo);else loadInfo();
   function setName(t){h1.textContent=t;h1.dataset.text=t}
   function burst(ms){if(calm)return;h1.classList.add('gl');rvT.push(setTimeout(function(){h1.classList.remove('gl')},ms))}
   function stopReveal(){rvT.forEach(clearTimeout);rvT=[];h1.classList.remove('gl');var av=document.getElementById('av');if(av)av.classList.remove('run')}
@@ -830,8 +837,8 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     stopReveal();var rn=document.getElementById('rn'),ag=document.getElementById('again'),av=document.getElementById('av');
     if(ag)ag.disabled=true;burst(190);
     later(function(){
-      setName('Zakwan');if(rn)rn.textContent='Muhammad Zakwan Bin Azmi';if(av){av.classList.remove('run');av.getBoundingClientRect();av.classList.add('run')}
-      (function flash(){later(function(){burst(150);setName(NICK);later(function(){setName('Zakwan')},150);flash()},2500+Math.random()*3500)})();
+      setName(SHORT||NICK);if(rn)rn.textContent=REAL;if(av){av.classList.remove('run');av.getBoundingClientRect();av.classList.add('run')}
+      (function flash(){later(function(){burst(150);setName(NICK);later(function(){setName(SHORT||NICK)},150);flash()},2500+Math.random()*3500)})();
       later(function(){
         stopReveal();burst(190);
         later(function(){setName(NICK);if(rn)rn.textContent='••••••';if(ag)ag.disabled=false},190);
@@ -1070,7 +1077,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     var sat=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0,fs=Math.min(window.innerWidth*.68,440)*.62;
     var dx=-planet.offsetWidth*.12-ax,dy=sat+180+(180-88)+fs*.14-window.scrollY-ay; /* +92: the signature block now sits 92px higher (see #home.pane #slot), and the planet is laid out after it, so it is pushed back down to where it was */
     home.style.setProperty('--pdx',dx+'px');home.style.setProperty('--pdy',dy+'px');
-    pane.innerHTML=n==='info'?INFO:n==='identity'?'<div class="card idnone"><p>Loading…</p></div>':'<div class="card"><h2>'+PD[n][0]+'</h2><p>'+PD[n][1]+'</p><span class="ph">Coming soon</span></div>';
+    pane.innerHTML=n==='info'?infoHtml():n==='identity'?'<div class="card idnone"><p>Loading…</p></div>':'<div class="card"><h2>'+PD[n][0]+'</h2><p>'+PD[n][1]+'</p><span class="ph">Coming soon</span></div>';
     a.classList.add('sel');a.style.zIndex=4;home.classList.add('pane');track(1500);B.classList.add('pane-open');paneOn=n;dimSig(true);
     requestAnimationFrame(function(){a.style.transform='translate(-50%,-50%) translate('+(dx+104)+'px,'+(dy+14)+'px)'});
     var ag=document.getElementById('again');if(ag)ag.onclick=reveal;
