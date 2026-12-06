@@ -56,7 +56,7 @@ body.entered main{opacity:1;visibility:visible;transition:opacity 1.2s ease 1s}
 #home{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding-bottom:12vh}
 #slot{width:var(--sw);height:var(--sw);margin-top:max(80px,calc(26.5svh - var(--sw) / 2));flex:none;pointer-events:none;transition:height .8s cubic-bezier(.77,0,.18,1),margin-top .8s cubic-bezier(.77,0,.18,1)}
 h1{font-weight:400;font-size:clamp(36px,9.5vw,64px);line-height:1.1;text-align:center;margin-top:calc(var(--sw) * -.08);padding:0 16px;opacity:0;transform:translateY(12px);transition:margin-top .8s cubic-bezier(.77,0,.18,1)}
-.hi{align-self:flex-start;margin:20svh 0 0 15%;font:300 clamp(20px,5vw,28px) var(--sans);opacity:0;transform:translateY(12px)}
+.hi{align-self:center;box-sizing:border-box;width:min(560px,100%);padding:0 24px;margin:20svh auto 0;text-align:center;text-wrap:balance;font:300 clamp(20px,5vw,28px) var(--sans);opacity:0;transform:translateY(12px)}
 body.entered h1{animation:rise 1s ease 1.6s forwards}
 body.entered .hi{animation:rise 1s ease 2s forwards}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -531,7 +531,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     <div id="slot"></div>
     <h1>The Glazy Kids</h1>
     <nav id="orbit" aria-label="Quick links"><i id="pad" aria-hidden="true"></i><i id="planet" role="button" tabindex="0" aria-label="Close quick links"><b id="ring" aria-hidden="true"></b></i><a href="#/info">Info</a><a href="#/socials">Socials</a><a href="#/identity">Identity</a></nav>
-    <div class="hi">Hi, I'm Glazy Kid. I'm an artist,a photographer,a vibe-coder,and I'm about to start my new technological journey, specifically on Cybersecurity and Programming.</div>
+    <div class="hi">Hi, I'm Glazy Kid. I'm an artist, a photographer, a vibe-coder, and I'm about to start my new technological journey, specifically on Cybersecurity and Programming.</div>
     <section id="updates" aria-labelledby="updates-title">
       <h2 id="updates-title">Life Updates</h2>
       <button type="button" id="updates-toggle" aria-expanded="false" aria-controls="updates-feed" hidden><span>Show all updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
