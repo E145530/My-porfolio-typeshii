@@ -42,6 +42,7 @@ details.mf>small{display:block;margin-top:8px}
 .mfrow .mfl{display:flex;flex-direction:column;gap:6px;color:#fff;font-size:14px}
 .mfrow .mfl small{color:#aaa}
 .mfrow label.chk{font-size:13px;color:#aaa}
+details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
 </style>
 </head>
 <body>
@@ -99,15 +100,23 @@ details.mf>small{display:block;margin-top:8px}
       <label>Background videos (up to 6, they loop in order)<input name="videos" type="file" multiple accept="video/*"></label>
       <div class="have" data-k="idvideos"></div>
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
-      <label class="chk"><input name="mascot" type="checkbox"> Little character on this card (walks, sits, lies down and chats)</label>
+      <label class="chk"><input name="mascot" type="checkbox"> Little character on this card (walks, sits, lies down and chats). Add a second character below and the two chat with each other.</label>
       <details class="mf" id="mfdet">
         <summary>Character pictures (optional)</summary>
+        <strong class="mfh">Character 1</strong>
         <small>Replace any pose with your own PNG with a transparent background. Poses you leave empty keep the built-in picture. Draw every pose at the same scale (like the sample set). The empty space around each picture is trimmed automatically, so the feet should touch the bottom edge of the artwork (a ground shadow counts as part of it).</small>
         <div id="mfgrid"></div>
         <div class="cols" style="margin-top:14px">
           <label>Character height (px)<input name="mf_size" type="number" min="40" max="160" value="72"></label>
         </div>
         <label class="chk" style="margin-top:10px"><input name="mf_left" type="checkbox"> My pictures face left (the built-in ones face the front)</label>
+        <strong class="mfh">Character 2 (optional)</strong>
+        <small>Upload at least one picture here to add a second character. The two wander on their own, then walk up to each other and chat: both switch to their Talking picture and take turns with the speech bubble. A pose you leave empty reuses this character's Standing picture (there are no built-in pictures for character 2).</small>
+        <div id="mbgrid"></div>
+        <div class="cols" style="margin-top:14px">
+          <label>Character 2 height (px)<input name="mb_size" type="number" min="40" max="160" value="72"></label>
+        </div>
+        <label class="chk" style="margin-top:10px"><input name="mb_left" type="checkbox"> Character 2 pictures face left</label>
       </details>
       <div><small>Social accounts for this identity (up to 6). The buttons open these links.</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add social</button></div>
       <label>If there are no social accounts, show<select name="hidden"><option value="Hidden Identity">Hidden Identity</option><option value="Identity Dropped">Identity Dropped</option></select></label>
@@ -277,25 +286,35 @@ details.mf>small{display:block;margin-top:8px}
     });
   }
   /* ---------- character pictures ---------- */
-  var MF=[['idle','Standing'],['sit','Sitting'],['lie','Lying down'],['talk','Talking'],['walk1','Walking, step 1'],['walk2','Walking, step 2'],['walkmid','Walking, middle']],mfOld={};
-  (function(){
-    var g=$('mfgrid');
+  var MF=[['idle','Standing'],['sit','Sitting'],['lie','Lying down'],['talk','Talking'],['walk1','Walking, step 1'],['walk2','Walking, step 2'],['walkmid','Walking, middle']],mfOld={},mbOld={};
+  /* pre = 'mf' for character 1, 'mb' for character 2 (field names mf_/mfd_ and mb_/mbd_) */
+  function mfBuild(gridId,pre){
+    var g=$(gridId);
     MF.forEach(function(o){
       var r=document.createElement('div'),im=document.createElement('img'),box=document.createElement('div'),t=document.createElement('strong'),f=document.createElement('input'),l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');
       r.className='mfrow';r.dataset.k=o[0];im.alt='';box.className='mfl';t.textContent=o[1];t.style.fontWeight='400';
-      f.type='file';f.name='mf_'+o[0];f.accept='image/png,image/webp,image/gif';
-      l.className='chk';l.hidden=true;c.type='checkbox';c.name='mfd_'+o[0];s.textContent='Go back to the built-in picture';l.append(c,s);
+      f.type='file';f.name=pre+'_'+o[0];f.accept='image/png,image/webp,image/gif';
+      l.className='chk';l.hidden=true;c.type='checkbox';c.name=pre+'d_'+o[0];s.textContent=pre==='mb'?'Remove this picture':'Go back to the built-in picture';l.append(c,s);
       box.append(t,f,l);r.append(im,box);g.appendChild(r);
     });
-  })();
+  }
+  mfBuild('mfgrid','mf');mfBuild('mbgrid','mb');
   function mfRender(u){
-    mfOld=(u&&u.mascot_frames&&typeof u.mascot_frames==='object')?u.mascot_frames:{};
-    var cfg=(u&&u.mascot_cfg&&typeof u.mascot_cfg==='object')?u.mascot_cfg:{};
+    var fr=(u&&u.mascot_frames&&typeof u.mascot_frames==='object')?u.mascot_frames:{};
+    mfOld=fr;mbOld=(fr.b&&typeof fr.b==='object')?fr.b:{};
+    var cfg=(u&&u.mascot_cfg&&typeof u.mascot_cfg==='object')?u.mascot_cfg:{},cb=(cfg.b&&typeof cfg.b==='object')?cfg.b:{};
     F('mf_size').value=cfg.size||72;F('mf_left').checked=cfg.faceLeft===true;
+    F('mb_size').value=cb.size||72;F('mb_left').checked=cb.faceLeft===true;
     var any=false;
     $('mfgrid').querySelectorAll('.mfrow').forEach(function(r){
       var k=r.dataset.k,e=mfOld[k],has=!!(e&&e.p);if(has)any=true;
       r.querySelector('img').src=has?pub(e.p):'mascot/'+k+'.png';
+      r.querySelector('label').hidden=!has;
+    });
+    $('mbgrid').querySelectorAll('.mfrow').forEach(function(r){
+      var k=r.dataset.k,e=mbOld[k],has=!!(e&&e.p),im=r.querySelector('img');if(has)any=true;
+      if(has)im.src=pub(e.p);else im.removeAttribute('src');
+      im.style.visibility=has?'':'hidden';
       r.querySelector('label').hidden=!has;
     });
     $('mfdet').open=any;
@@ -333,12 +352,19 @@ details.mf>small{display:block;margin-top:8px}
     var size=Math.round(+F('mf_size').value||72);if(size<40||size>160)throw new Error('Character height must be between 40 and 160.');
     row.mascot_cfg={size:size,faceLeft:F('mf_left').checked};
     /* check and trim every new character picture before uploading anything */
-    var frames={},mfNew=[],mfGone=[];
+    var frames={},framesB={},mfNew=[],mfGone=[];
     for(var m of MF){
       var mk=m[0],mfile=F('mf_'+mk).files[0],prev=mfOld[mk];
-      if(mfile)mfNew.push([mk,await trimImage(mfile)]);
+      if(mfile)mfNew.push([mk,await trimImage(mfile),false]);
       else if(F('mfd_'+mk).checked){if(prev&&prev.p)mfGone.push(prev.p)}
       else if(prev&&prev.p)frames[mk]=prev;
+    }
+    var bsize=Math.round(+F('mb_size').value||72);if(bsize<40||bsize>160)throw new Error('Character 2 height must be between 40 and 160.');
+    for(var mb of MF){
+      var bk=mb[0],bfile=F('mb_'+bk).files[0],bprev=mbOld[bk];
+      if(bfile)mfNew.push([bk,await trimImage(bfile),true]);
+      else if(F('mbd_'+bk).checked){if(bprev&&bprev.p)mfGone.push(bprev.p)}
+      else if(bprev&&bprev.p)framesB[bk]=bprev;
     }
     var gone=Array.from(idf.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
@@ -354,9 +380,11 @@ details.mf>small{display:block;margin-top:8px}
         var mpath=crypto.randomUUID()+'.png';
         ok(await db.storage.from(BUCKET).upload(mpath,mn[1].blob,{contentType:'image/png'}));
         added.push(mpath);
-        if(mfOld[mn[0]]&&mfOld[mn[0]].p)replaced.push(mfOld[mn[0]].p);
-        frames[mn[0]]={p:mpath,w:mn[1].w,h:mn[1].h};
+        var po=(mn[2]?mbOld:mfOld)[mn[0]];if(po&&po.p)replaced.push(po.p);
+        (mn[2]?framesB:frames)[mn[0]]={p:mpath,w:mn[1].w,h:mn[1].h};
       }
+      /* character 2 lives under the "b" key, so no new database column is needed */
+      if(Object.keys(framesB).length){frames.b=framesB;row.mascot_cfg.b={size:bsize,faceLeft:F('mb_left').checked}}
       row.mascot_frames=frames;
       var queue=(newLogo?[['logo',newLogo]]:[]).concat(newBg?[['bg',newBg]]:[]).concat(newVids.map(function(f){return ['video',f]})),n=0;
       for(var q of queue){

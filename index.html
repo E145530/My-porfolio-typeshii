@@ -447,7 +447,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 .idc.hasvid>.idc-flash{position:absolute!important;inset:0;z-index:5!important;pointer-events:none;background:radial-gradient(circle at 50% 45%,#fff 0,#e8fdff 55%,#9ff4ff 100%);opacity:0}
 .idc.hasvid>.idc-flash.go{animation:dzFlash .95s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes dzFlash{0%{opacity:0}9%{opacity:1}100%{opacity:0}}
-/* mascot: a little character that walks, sits, lies down and chats on top of the name (toggle per card in admin) */
+/* mascot: little character (optionally two) that walk, sit, lie down and chat on top of the name (toggle per card in admin) */
 .idc>.idc-mascot{position:absolute!important;inset:0;z-index:3!important;pointer-events:none;overflow:hidden;border-radius:inherit}
 .idc-mascot .chr{position:absolute;left:0;top:0;width:50px;height:0;transform-origin:50% 0;will-change:transform}
 .idc-mascot .chr img{position:absolute;display:none;max-width:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
@@ -837,64 +837,111 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   IDFX.mascot=function(card,row){
     var DEF={idle:[50,72,1.6],sit:[50,54.7,1.4],lie:[68.7,30.3,.3],talk:[50,72,1.6],walk1:[50,63,.4],walk2:[50,64,.4],walkmid:[50,67.3,.4]},KEYS=Object.keys(DEF);
     var SPEED=34,STRIDE=7,CYCLE=['walk1','walkmid','walk2','walkmid'];
-    /* custom pictures (admin): row.mascot_frames = {pose:{p:path,w,h}}, row.mascot_cfg = {size,faceLeft}; any pose without one uses the built-in picture */
-    var cfg=row.mascot_cfg&&typeof row.mascot_cfg==='object'?row.mascot_cfg:{},cf=row.mascot_frames&&typeof row.mascot_frames==='object'?row.mascot_frames:{};
-    var size=Math.min(160,Math.max(40,+cfg.size||72)),K=size/72,face=cfg.faceLeft===true?-1:1;
+    /* custom pictures (admin): row.mascot_frames = {pose:{p,w,h}, b:{pose:{p,w,h}}}, row.mascot_cfg = {size,faceLeft, b:{size,faceLeft}}.
+       Poses on the top level are character 1 (any pose without one uses the built-in picture); "b" is an optional second character.
+       With two characters they wander on their own, then walk up to each other and chat (both in the talking pose, taking turns to speak). */
+    function obj(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
+    var cfg=obj(row.mascot_cfg),cf=obj(row.mascot_frames),cfg2=obj(cfg.b),cf2=obj(cf.b);
     function okf(e){return !!e&&typeof e==='object'&&/^[A-Za-z0-9._-]{1,80}$/.test(String(e.p||''))&&e.w>0&&e.h>0&&e.w<=4000&&e.h<=4000}
-    var ref=0;if(okf(cf.idle))ref=cf.idle.h;else KEYS.forEach(function(n){if(okf(cf[n])&&cf[n].h>ref)ref=cf[n].h});
-    var cs=ref?size/ref:0,FR={},maxW=0,W=50*K;
-    KEYS.forEach(function(n){
-      FR[n]=okf(cf[n])?{src:media(cf[n].p),w:cf[n].w*cs,h:cf[n].h*cs,g:0}:{src:'mascot/'+n+'.png',w:DEF[n][0]*K,h:DEF[n][1]*K,g:DEF[n][2]*K};
-      if(FR[n].w>maxW)maxW=FR[n].w;
-    });
     var layer=document.createElement('div');layer.className='idc-mascot';layer.setAttribute('aria-hidden','true');
-    var chr=document.createElement('div');chr.className='chr';chr.style.width=W+'px';chr.style.setProperty('--k',K);
-    var say=document.createElement('div');say.className='say';say.hidden=true;say.innerHTML='<i></i><i></i><i></i>';
-    say.style.left=(W*.68)+'px';say.style.top=-(FR.talk.h+18)+'px';
-    var im={},cur=null;
-    KEYS.forEach(function(n){
-      var i=document.createElement('img');i.alt='';i.draggable=false;i.decoding='async';i.src=FR[n].src;
-      i.style.width=FR[n].w+'px';i.style.height=FR[n].h+'px';i.style.left=((W-FR[n].w)/2)+'px';i.style.bottom=(-FR[n].g)+'px';
-      chr.appendChild(i);im[n]=i;
-    });
-    chr.appendChild(say);layer.appendChild(chr);card.appendChild(layer);
-    var cw=300,ground=300,cx=0,dir=1,mode='stand',until=0,dist=0,last=0,raf=0,lastM=0,dead=false,seen=true,io=null,ro=null;
-    function measure(){var h=card.querySelector('h3');cw=card.clientWidth||300;ground=Math.round((h?h.offsetTop:card.clientHeight*.72)+3*K)}
-    function lo(){return Math.ceil(maxW/2)+4}function hi(){return Math.max(lo()+10,cw-lo())}
-    function frame(k){if(cur===k)return;if(cur)im[cur].classList.remove('on');im[k].classList.add('on');cur=k}
-    function draw(){chr.style.transform='translate3d('+(cx-W/2).toFixed(1)+'px,'+ground+'px,0) scaleX('+(dir*face)+')'}
-    function rnd(a,b){return a+Math.random()*(b-a)}
-    function set(m,now,ms){
-      mode=m;chr.classList.toggle('walking',m==='walk');say.hidden=m!=='talk';
-      if(m==='walk'){dir=cx<lo()+50?1:cx>hi()-50?-1:(Math.random()<.5?1:-1);dist=0;until=now+rnd(2400,5200);frame('walkmid')}
-      else{frame(m==='stand'?'idle':m);until=now+(ms||rnd(2400,5000))}
+    function mk(cf,cfg,second){
+      var size=Math.min(160,Math.max(40,+cfg.size||72)),K=size/72,face=cfg.faceLeft===true?-1:1;
+      var ref=0;if(okf(cf.idle))ref=cf.idle.h;else KEYS.forEach(function(n){if(okf(cf[n])&&cf[n].h>ref)ref=cf[n].h});
+      var cs=ref?size/ref:0,FR={},maxW=0,W=50*K,base=null;
+      if(second)base=okf(cf.idle)?'idle':KEYS.filter(function(n){return okf(cf[n])})[0];
+      KEYS.forEach(function(n){
+        if(okf(cf[n]))FR[n]={src:media(cf[n].p),w:cf[n].w*cs,h:cf[n].h*cs,g:0};
+        else if(!second)FR[n]={src:'mascot/'+n+'.png',w:DEF[n][0]*K,h:DEF[n][1]*K,g:DEF[n][2]*K};
+      });
+      /* the second character has no built-in pictures: a pose it lacks reuses its Standing (or first) picture */
+      if(second)KEYS.forEach(function(n){if(!FR[n])FR[n]={src:FR[base].src,w:FR[base].w,h:FR[base].h,g:0}});
+      KEYS.forEach(function(n){if(FR[n].w>maxW)maxW=FR[n].w});
+      var chr=document.createElement('div');chr.className='chr';chr.style.width=W+'px';chr.style.setProperty('--k',K);
+      var say=document.createElement('div');say.className='say';say.hidden=true;say.innerHTML='<i></i><i></i><i></i>';
+      say.style.left=(W*.68)+'px';say.style.top=-(FR.talk.h+18)+'px';
+      var im={};
+      KEYS.forEach(function(n){
+        var i=document.createElement('img');i.alt='';i.draggable=false;i.decoding='async';i.src=FR[n].src;
+        i.style.width=FR[n].w+'px';i.style.height=FR[n].h+'px';i.style.left=((W-FR[n].w)/2)+'px';i.style.bottom=(-FR[n].g)+'px';
+        chr.appendChild(i);im[n]=i;
+      });
+      chr.appendChild(say);layer.appendChild(chr);
+      return {chr:chr,say:say,im:im,maxW:maxW,W:W,K:K,face:face,cx:0,dir:1,mode:'stand',until:0,dist:0,cur:null,tx:0,arrived:false,ground:300};
     }
-    function next(now){
-      if(mode==='walk'){
+    var A=mk(cf,cfg,false),B=KEYS.some(function(n){return okf(cf2[n])})?mk(cf2,cfg2,true):null,CH=B?[A,B]:[A];
+    card.appendChild(layer);
+    var cw=300,last=0,raf=0,lastM=0,dead=false,seen=true,io=null,ro=null,chat=null,chatAt=0;
+    function measure(){var h=card.querySelector('h3');cw=card.clientWidth||300;var hb=h?h.offsetTop:card.clientHeight*.72;CH.forEach(function(c){c.ground=Math.round(hb+3*c.K)})}
+    function lo(c){return Math.ceil(c.maxW/2)+4}function hi(c){return Math.max(lo(c)+10,cw-lo(c))}
+    function frame(c,k){if(c.cur===k)return;if(c.cur)c.im[c.cur].classList.remove('on');c.im[k].classList.add('on');c.cur=k}
+    function draw(c){c.chr.style.transform='translate3d('+(c.cx-c.W/2).toFixed(1)+'px,'+c.ground+'px,0) scaleX('+(c.dir*c.face)+')'}
+    function rnd(a,b){return a+Math.random()*(b-a)}
+    function set(c,m,now,ms){
+      c.mode=m;c.chr.classList.toggle('walking',m==='walk');c.say.hidden=m!=='talk';
+      if(m==='walk'){c.dir=c.cx<lo(c)+50?1:c.cx>hi(c)-50?-1:(Math.random()<.5?1:-1);c.dist=0;c.until=now+rnd(2400,5200);frame(c,'walkmid')}
+      else{frame(c,m==='stand'?'idle':m);c.until=now+(ms||rnd(2400,5000))}
+    }
+    function next(c,now){
+      if(c.mode==='walk'){
         var r=Math.random();
-        if(r<.30)set('stand',now);else if(r<.55)set('sit',now,rnd(3000,5500));else if(r<.75)set('lie',now,rnd(3500,6500));else set('talk',now,rnd(3200,5200));
-      }else if(mode==='sit'||mode==='lie')set('stand',now,700);
-      else set('walk',now);
+        if(r<.30)set(c,'stand',now);else if(r<.55)set(c,'sit',now,rnd(3000,5500));else if(r<.75)set(c,'lie',now,rnd(3500,6500));
+        else if(B)set(c,'stand',now);   /* with two characters, talking is done together (see startChat) */
+        else set(c,'talk',now,rnd(3200,5200));
+      }else if(c.mode==='sit'||c.mode==='lie')set(c,'stand',now,700);
+      else set(c,'walk',now);
+    }
+    /* two characters: meet in the middle, face each other, both in the talking pose, speech bubble passes back and forth */
+    function free(c){return c.mode==='walk'||c.mode==='stand'}
+    function startChat(now){
+      var L=A.cx<=B.cx?A:B,R=L===A?B:A,gap=(L.maxW+R.maxW)*.42+14;
+      var mn=Math.max(lo(A),lo(B))+gap/2,mx=Math.min(hi(A),hi(B))-gap/2;
+      if(mx<mn){chatAt=now+8000;return}
+      var mid=Math.min(mx,Math.max(mn,(A.cx+B.cx)/2));
+      L.tx=mid-gap/2;R.tx=mid+gap/2;
+      chat={ph:'meet',L:L,R:R,t0:now,who:L,turnAt:0,end:0};
+      CH.forEach(function(c){c.mode='meet';c.arrived=false;c.dist=0;c.say.hidden=true;c.chr.classList.add('walking')});
+    }
+    function turn(){A.say.hidden=chat.who!==A;B.say.hidden=chat.who!==B}
+    function endChat(now){
+      CH.forEach(function(c){set(c,'stand',now,rnd(500,1100))});
+      chat=null;chatAt=now+rnd(8000,15000);
     }
     function tick(t){
       raf=0;if(dead||!seen)return;
       var dt=last?Math.min(t-last,50):16;last=t;
       if(t-lastM>400){lastM=t;measure()}
-      if(t>=until)next(t);
-      if(mode==='walk'){
-        var d=SPEED*dt/1000;cx+=dir*d;dist+=d;
-        if(cx>=hi()){cx=hi();dir=-1}else if(cx<=lo()){cx=lo();dir=1}
-        frame(CYCLE[Math.floor(dist/STRIDE)%CYCLE.length]);
+      CH.forEach(function(c){
+        if(c.mode!=='meet'&&c.mode!=='talk'&&t>=c.until)next(c,t);
+        if(c.mode==='walk'){
+          var d=SPEED*dt/1000;c.cx+=c.dir*d;c.dist+=d;
+          if(c.cx>=hi(c)){c.cx=hi(c);c.dir=-1}else if(c.cx<=lo(c)){c.cx=lo(c);c.dir=1}
+          frame(c,CYCLE[Math.floor(c.dist/STRIDE)%CYCLE.length]);
+        }else if(c.mode==='meet'&&!c.arrived){
+          var dx=c.tx-c.cx,s=SPEED*1.15*dt/1000;
+          if(Math.abs(dx)<=s){c.cx=c.tx;c.arrived=true;c.chr.classList.remove('walking');frame(c,'idle');c.dir=c===chat.L?1:-1}
+          else{c.cx+=(dx>0?1:-1)*s;c.dir=dx>0?1:-1;c.dist+=s;frame(c,CYCLE[Math.floor(c.dist/STRIDE)%CYCLE.length])}
+        }
+      });
+      if(B){
+        if(!chat){if(t>=chatAt&&free(A)&&free(B))startChat(t)}
+        else if(chat.ph==='meet'){
+          if(A.arrived&&B.arrived){chat.ph='talk';chat.end=t+rnd(5500,9000);chat.turnAt=t+rnd(1500,2200);CH.forEach(function(c){c.mode='talk';frame(c,'talk')});turn()}
+          else if(t-chat.t0>9000)endChat(t);
+        }else if(t>=chat.end)endChat(t);
+        else if(t>=chat.turnAt){chat.who=chat.who===A?B:A;chat.turnAt=t+rnd(1300,2200);turn()}
       }
-      draw();raf=requestAnimationFrame(tick);
+      CH.forEach(draw);raf=requestAnimationFrame(tick);
     }
     function go(){if(!raf&&!dead&&seen){last=0;raf=requestAnimationFrame(tick)}}
-    measure();cx=Math.min(hi(),Math.max(lo(),cw*(.3+Math.random()*.4)));
-    if(calm){frame('idle');draw()}
-    else{set('stand',performance.now(),1200);draw();go()}
+    function clampAll(){CH.forEach(function(c){c.cx=Math.min(hi(c),Math.max(lo(c),c.cx));if(c.mode==='meet'||c.mode==='talk')c.tx=Math.min(hi(c),Math.max(lo(c),c.tx))})}
+    measure();
+    A.cx=Math.min(hi(A),Math.max(lo(A),cw*(B?.18+Math.random()*.2:.3+Math.random()*.4)));
+    if(B)B.cx=Math.min(hi(B),Math.max(lo(B),cw*(.62+Math.random()*.2)));
+    if(calm){CH.forEach(function(c){frame(c,'idle')});if(B){A.cx=Math.min(hi(A),Math.max(lo(A),cw*.36));B.cx=Math.min(hi(B),Math.max(lo(B),cw*.64));A.dir=1;B.dir=-1}CH.forEach(draw)}
+    else{var n0=performance.now();set(A,'stand',n0,1200);if(B)set(B,'stand',n0,1900);chatAt=n0+rnd(4500,8000);CH.forEach(draw);go()}
     if(window.IntersectionObserver){io=new IntersectionObserver(function(e){seen=e[e.length-1].isIntersecting;if(seen)go();else{cancelAnimationFrame(raf);raf=0}});io.observe(card)}
-    if(window.ResizeObserver){ro=new ResizeObserver(function(){measure();cx=Math.min(hi(),Math.max(lo(),cx));draw()});ro.observe(card)}
-    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!dead){measure();draw()}});
+    if(window.ResizeObserver){ro=new ResizeObserver(function(){measure();clampAll();CH.forEach(draw)});ro.observe(card)}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(!dead){measure();CH.forEach(draw)}});
     return function(){dead=true;cancelAnimationFrame(raf);if(io)io.disconnect();if(ro)ro.disconnect();if(layer.parentNode)layer.parentNode.removeChild(layer)};
   };
   function startId(){
