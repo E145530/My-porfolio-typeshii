@@ -68,7 +68,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -187,6 +187,22 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="pjlist"></ul>
     </div>
+    <div id="tab-map" hidden>
+    <h2>Photography map</h2>
+    <form id="mpform">
+      <label>Place name<input name="mplace" maxlength="100" required></label>
+      <label>Date (optional)<input name="mdate" type="date"></label>
+      <label>Find the place<span style="display:flex;gap:8px"><input name="msearch" placeholder="e.g. Petronas Towers, Kuala Lumpur" style="flex:1"><button type="button" id="mpfind">Search</button></span></label>
+      <div id="mpmap" style="height:300px;border-radius:12px;overflow:hidden;border:1px solid #333"></div>
+      <small id="mploc">Tap the map to drop the pin. Not set yet.</small>
+      <label>Photos (up to 10)<input name="mphotos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" id="mphave"></div>
+      <label>Order (1 shows first)<input name="msort" type="number" min="0" max="999" value="1"></label>
+      <button class="main" id="mpsave">Add pin</button>
+      <button type="button" id="mpcancel" hidden>Cancel</button>
+    </form>
+    <ul id="mplist"></ul>
+    </div>
     <div id="tab-soc" hidden>
     <h2>Socials</h2>
     <form id="soform">
@@ -203,7 +219,9 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </div>
 </main>
 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (function(){
@@ -241,7 +259,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await mpLoad();mpReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -698,13 +716,96 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       row.append(e,d);li.append(el('small','No. '+u.sort+(u.cover?' · cover':' · no cover')+((u.tags||[]).length?' · '+u.tags.join(', '):'')),el('strong',u.title),el('p',u.description||''),row);list.appendChild(li);
     });
   }
+
+  /* ---------- photography map ---------- */
+  var mpRows=[],mpEd=null,mpOld=null,mf=$('mpform'),mpMap=null,mpMark=null,mpPos=null;
+  function mpSet(lat,lng,zoom){
+    mpPos={lat:Math.round(lat*1e6)/1e6,lng:Math.round(((lng+540)%360-180)*1e6)/1e6};
+    $('mploc').textContent='Pin at '+mpPos.lat+', '+mpPos.lng;
+    if(!mpMap)return;
+    if(mpMark)mpMark.setLatLng([lat,lng]);else mpMark=L.marker([lat,lng]).addTo(mpMap);
+    if(zoom)mpMap.setView([lat,lng],zoom);
+  }
+  function mpInit(){
+    if(mpMap||!window.L)return;
+    mpMap=L.map('mpmap').setView([20,10],2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19}).addTo(mpMap);
+    mpMap.on('click',function(e){mpSet(e.latlng.lat,e.latlng.lng)});
+    if(mpPos)mpSet(mpPos.lat,mpPos.lng,10);
+  }
+  function mpShow(){mpInit();if(mpMap)setTimeout(function(){mpMap.invalidateSize();if(mpPos)mpMap.setView([mpPos.lat,mpPos.lng],Math.max(mpMap.getZoom(),10))},60)}
+  $('mpfind').onclick=async function(){
+    var q=mf.elements.msearch.value.trim();if(!q)return;
+    try{
+      say('Searching...');
+      var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
+      if(!r.ok)throw new Error('Search is not available right now. Tap the map instead.');
+      var j=await r.json();if(!j.length)throw new Error('Nothing found. Try another name, or tap the map.');
+      mpInit();mpSet(parseFloat(j[0].lat),parseFloat(j[0].lon),14);say('Found it. Tap the map to fine-tune the pin.');
+    }catch(x){say(x.message)}
+  };
+  mf.elements.msearch.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('mpfind').click()}});
+  function mpHave(u){
+    var box=$('mphave');box.textContent='';if(!u)return;
+    (u.photos||[]).forEach(function(p){
+      var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement('img');
+      m.src=pub(p);m.alt='';l.appendChild(m);c.type='checkbox';c.value=p;s.append(c,' Remove');l.appendChild(s);box.appendChild(l);
+    });
+  }
+  function mpReset(){
+    mpEd=null;mpOld=null;mf.reset();mpHave(null);mpPos=null;$('mploc').textContent='Tap the map to drop the pin. Not set yet.';
+    if(mpMark&&mpMap){mpMap.removeLayer(mpMark)}mpMark=null;
+    mf.elements.msort.value=mpRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('mpsave').textContent='Add pin';$('mpcancel').hidden=true;
+  }
+  $('mpcancel').onclick=mpReset;
+  run(mf,async function(){
+    if(!mpPos)throw new Error('Tap the map (or search) to choose where the pin goes.');
+    var gone=Array.from(mf.querySelectorAll('#mphave input:checked')).map(function(c){return c.value});
+    var keepP=((mpOld&&mpOld.photos)||[]).filter(function(p){return gone.indexOf(p)<0}),news=Array.from(mf.elements.mphotos.files);
+    if(keepP.length+news.length>10)throw new Error('Up to 10 photos per pin.');
+    var bad=news.filter(function(f){return !/^image\//.test(f.type)||f.size>52428800})[0];
+    if(bad)throw new Error(bad.name+' must be a picture up to 50 MB.');
+    var added=[];
+    try{
+      for(var f of news){
+        say('Uploading '+(added.length+1)+' of '+news.length+'...');
+        var path=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+        ok(await db.storage.from(BUCKET).upload(path,f,{contentType:f.type}));added.push(path);keepP.push(path);
+      }
+      var row={place:mf.elements.mplace.value.trim(),happened:mf.elements.mdate.value||null,lat:mpPos.lat,lng:mpPos.lng,photos:keepP,sort:parseInt(mf.elements.msort.value,10)||0};
+      var t=db.from('photo_pins');
+      var saved=ok(await (mpEd?t.update(row).eq('id',mpEd):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop(added);throw x}
+    await drop(gone);
+    say('Saved. The pin is on your map.');await mpLoad();mpReset();
+  });
+  async function mpLoad(){
+    mpRows=ok(await db.from('photo_pins').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('mplist');list.textContent='';
+    if(!mpRows.length)list.appendChild(el('small','No pins yet.'));
+    mpRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){
+        mpReset();mpOld=u;mpEd=u.id;mpHave(u);mf.elements.mplace.value=u.place;mf.elements.mdate.value=u.happened||'';mf.elements.msort.value=u.sort;
+        mpInit();mpSet(u.lat,u.lng,12);$('mpsave').textContent='Save changes';$('mpcancel').hidden=false;mf.scrollIntoView({behavior:'smooth'});
+      };
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.place+'"?'))return;
+        try{var gone=ok(await db.from('photo_pins').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop(u.photos||[]);if(mpEd===u.id)mpReset();say('Deleted.');await mpLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+(u.happened?' · '+u.happened:'')+' · '+(u.photos||[]).length+' photos'),el('strong',u.place),el('p',u.lat+', '+u.lng),row);list.appendChild(li);
+    });
+  }
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','info','proj'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
+      ['updates','ids','music','soc','info','proj','map'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('mplist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
