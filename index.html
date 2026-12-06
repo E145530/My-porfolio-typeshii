@@ -985,7 +985,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   }
   function killPane(){resetPane();try{history.replaceState(null,'','#/')}catch(e){}}
   function closePane(){
-    if(!paneOn)return;resetPane();home.classList.add('unpane');setOrbit(true);
+    if(!paneOn)return;home.classList.add('unpane');resetPane();setOrbit(true); /* 'unpane' goes on first: resetPane() measures the layout straight away, and without it the signature's width/shift would snap to the end instead of gliding back to the centre */
     setTimeout(function(){home.classList.remove('unpane')},1300);
     try{history.replaceState(null,'','#/')}catch(e){}
   }
