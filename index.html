@@ -163,6 +163,7 @@ section.page[data-route=projects]{max-width:980px;padding-left:24px;padding-righ
 .pcard a:hover,.pcard a:focus-visible{background:var(--fg);color:var(--bg)}
 .pcards .pnone{grid-column:1/-1;text-align:center;color:var(--muted);font:300 14px var(--sans)}
 @media (prefers-reduced-motion:reduce){.pf-front,.pcard{transition-duration:.01s!important;transition-delay:0s!important}}
+@media (max-width:560px){section.page{padding-top:176px}}
 /* photography map */
 section.page[data-route=map]{max-width:980px;padding-left:20px;padding-right:20px;justify-content:flex-start;align-items:stretch;text-align:center}
 #gkmap{height:min(62svh,560px);min-height:320px;margin-top:18px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0b0b;box-shadow:0 16px 50px rgba(0,0,0,.45)}
@@ -822,8 +823,11 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
       note.textContent=pts.length?pts.length+(pts.length>1?' places':' place')+' · tap a pin':'No pins yet. The first one is on its way.';
     }
     function load(){
-      if(pins||loading)return;loading=true;
-      var C=window.GK_CONFIG||{};if(!C.url||!C.key){pins=[];return build()}
+      if(pins||loading)return;
+      /* config.js is loaded after this script, so on a fresh page load wait for it */
+      if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',load,{once:true});return}
+      loading=true;
+      var C=window.GK_CONFIG||{};if(!C.url||!C.key){pins=[];return need(build)}
       fetch(C.url.replace(/\/$/,'')+'/rest/v1/photo_pins?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){pins=Array.isArray(r)?r:[]},function(){pins=[]}).then(function(){need(build)});
     }
     function fit(){map.invalidateSize();if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:12})}
