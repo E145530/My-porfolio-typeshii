@@ -438,10 +438,6 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 .idc .emblem svg{width:46%;max-height:100%;fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 8px var(--c2))}
 .idc h3{font:800 clamp(24px,8vw,32px)/1 var(--idfont);text-transform:uppercase;letter-spacing:.04em;text-align:center;margin:4px 0 6px}
 .idc .bio{font:500 13px/1.35 system-ui,sans-serif;text-align:center;margin:0 0 10px;max-width:none;color:var(--ink);opacity:.9}
-.idc .stats{list-style:none;padding:0;margin:0;display:grid;gap:5px}
-.idc .stats li{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:center;font:700 10px var(--idfont);letter-spacing:.14em;text-transform:uppercase}
-.idc .stats i{display:block;height:6px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden}
-.idc .stats i::after{content:"";display:block;height:100%;width:var(--v);border-radius:6px;background:linear-gradient(90deg,var(--c1),var(--c3))}
 @font-face{font-family:"Nexa";src:url("assets/dzmaa/Nexa-Heavy.ttf") format("truetype");font-weight:100 900;font-style:normal;font-display:swap}
 .idc.hasvid .idc-bg{overflow:hidden;background:#04101f}
 .idc.hasvid .idc-foil{opacity:.3}
@@ -451,13 +447,16 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 .idc.hasvid>.idc-flash{position:absolute!important;inset:0;z-index:5!important;pointer-events:none;background:radial-gradient(circle at 50% 45%,#fff 0,#e8fdff 55%,#9ff4ff 100%);opacity:0}
 .idc.hasvid>.idc-flash.go{animation:dzFlash .95s cubic-bezier(.2,.7,.2,1) forwards}
 @keyframes dzFlash{0%{opacity:0}9%{opacity:1}100%{opacity:0}}
-.idc.hasvid header,.idc.hasvid h3,.idc.hasvid .bio,.idc.hasvid .stats li{text-shadow:0 1px 8px rgba(0,0,0,.65)}
+.idc.hasvid header,.idc.hasvid h3,.idc.hasvid .bio,.idc.hasvid .gone,.idc.hasvid .socials a{text-shadow:0 1px 8px rgba(0,0,0,.65)}
 .idc .bio{font:400 12px/1.4 var(--idfont);letter-spacing:.01em}
-.idc .stats li{grid-template-columns:92px 1fr}
 .idc .emblem img{width:54%;max-height:100%;object-fit:contain;display:block;filter:drop-shadow(0 0 10px var(--c1)) drop-shadow(0 0 22px var(--c2))}
 .idc{--idfont:"Nexa",system-ui,sans-serif;--ink:#eafcff;--bg:#0a1230;--edge:var(--bg);--c1:#00e5ff;--c2:#7a5cff;--c3:#ff3ec8;--base:linear-gradient(160deg,var(--bg),color-mix(in srgb,var(--c2) 24%,var(--bg)) 60%,var(--bg))}
 .idc[data-font=orbitron]{--idfont:"Orbitron",ui-monospace,Menlo,monospace}
 .idc[data-font=cinzel]{--idfont:"Cinzel",Georgia,serif}
+.idc .socials{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.idc .socials a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--c1);background:rgba(0,0,0,.35);color:var(--ink);font:400 10px var(--idfont);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;transition:background .25s,color .25s,box-shadow .25s}
+.idc .socials a:hover,.idc .socials a:focus-visible{background:var(--c1);color:var(--bg);box-shadow:0 0 12px var(--c1);outline:none}
+.idc .gone{margin:0;padding:9px 0;text-align:center;border:1px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:12px;font:400 11px var(--idfont);letter-spacing:.22em;text-transform:uppercase;opacity:.85}
 .idc .idnone{text-align:center;color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.idc{transform:none!important}}
 </style>
@@ -740,16 +739,18 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     if(!on)sigA.onfinish=function(){if(sigA){sigA.cancel();sigA=null}};
   }
   /* identities come from the Supabase table `identities` (managed in admin.html); FALLBACK shows only if the database can't be reached */
-  var FALLBACK=[{name:'Dzmaa',tag:'Alias',bio:'Ships first, apologises later. Runs on snacks and spite.',logo:'assets/dzmaa/logo.png',videos:['assets/dzmaa/clip1.mp4','assets/dzmaa/clip2.mp4','assets/dzmaa/clip3.mp4','assets/dzmaa/clip4.mp4'],stats:[{label:'Coding',value:92},{label:'Night Owl',value:96},{label:'Sunsets',value:88},{label:'RGB Glow',value:85}],font:'nexa',bg:'#0a1230',ink:'#eafcff',c1:'#00e5ff',c2:'#7a5cff',c3:'#ff3ec8',flash:true}];
+  var FALLBACK=[{name:'Dzmaa',tag:'Alias',bio:'Ships first, apologises later. Runs on snacks and spite.',logo:'assets/dzmaa/logo.png',videos:['assets/dzmaa/clip1.mp4','assets/dzmaa/clip2.mp4','assets/dzmaa/clip3.mp4','assets/dzmaa/clip4.mp4'],socials:[],hidden_label:'Hidden Identity',font:'nexa',bg:'#0a1230',ink:'#eafcff',c1:'#00e5ff',c2:'#7a5cff',c3:'#ff3ec8',flash:true}];
   var IDROWS=[];
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
   function hx(v,d){return /^#[0-9a-f]{6}$/i.test(v)?v:d}
   function media(p){if(!p)return '';if(/^assets\//.test(p))return p;var C=window.GK_CONFIG||{};return (C.url||'').replace(/\/$/,'')+'/storage/v1/object/public/updates-media/'+encodeURIComponent(p)}
+  var PL={instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube',x:'X',twitch:'Twitch',discord:'Discord',github:'GitHub',facebook:'Facebook',spotify:'Spotify',snapchat:'Snapchat',threads:'Threads',website:'Website'};
+  function socialLinks(a){return (Array.isArray(a)?a:[]).filter(function(x){return x&&/^https?:\/\//i.test(String(x.url||''))}).slice(0,6).map(function(x){return {url:String(x.url),label:PL[x.platform]||'Link'}})}
   function idCard(c,i){
-    var vids=Array.isArray(c.videos)?c.videos:[],st=Array.isArray(c.stats)?c.stats:[],font=/^(nexa|orbitron|cinzel)$/.test(c.font)?c.font:'nexa',bg=hx(c.bg,'#0a1230');
+    var vids=Array.isArray(c.videos)?c.videos:[],so=socialLinks(c.socials),font=/^(nexa|orbitron|cinzel)$/.test(c.font)?c.font:'nexa',bg=hx(c.bg,'#0a1230');
     var vars='--bg:'+bg+';--ink:'+hx(c.ink,'#eafcff')+';--c1:'+hx(c.c1,'#00e5ff')+';--c2:'+hx(c.c2,'#7a5cff')+';--c3:'+hx(c.c3,'#ff3ec8');
     var em=c.logo?'<img src="'+esc(media(c.logo))+'" alt="'+esc(c.name)+' logo">':'<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 54,19 54,45 32,58 10,45 10,19"/><path d="M36 14 24 34h8l-4 16 14-22h-9z"/></svg>';
-    return '<article class="idc'+(vids.length?' hasvid':'')+'" data-i="'+i+'" data-font="'+font+'" style="'+vars+'" aria-label="'+esc(c.name)+'"><div class="idc-bg"></div><div class="idc-foil"></div><div class="idc-glare"></div><div class="idc-fx" aria-hidden="true"></div><header><span>No. '+(i<9?'0':'')+(i+1)+'</span><span>'+esc(c.tag)+'</span></header><div class="emblem">'+em+'</div><h3>'+esc(c.name)+'</h3><p class="bio">'+esc(c.bio)+'</p><ul class="stats">'+st.map(function(x){var v=Math.max(0,Math.min(100,+x.value||0));return '<li>'+esc(x.label)+'<i style="--v:'+v+'%"></i></li>'}).join('')+'</ul></article>';
+    return '<article class="idc'+(vids.length?' hasvid':'')+'" data-i="'+i+'" data-font="'+font+'" style="'+vars+'" aria-label="'+esc(c.name)+'"><div class="idc-bg"></div><div class="idc-foil"></div><div class="idc-glare"></div><div class="idc-fx" aria-hidden="true"></div><header><span>No. '+(i<9?'0':'')+(i+1)+'</span><span>'+esc(c.tag)+'</span></header><div class="emblem">'+em+'</div><h3>'+esc(c.name)+'</h3><p class="bio">'+esc(c.bio)+'</p>'+(so.length?'<ul class="socials">'+so.map(function(x){return '<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(c.name)+' on '+esc(x.label)+'">'+esc(x.label)+'</a></li>'}).join('')+'</ul>':'<p class="gone">'+esc(c.hidden_label==='Identity Dropped'?'Identity Dropped':'Hidden Identity')+'</p>')+'</article>';
   }
   function renderIds(rows){
     IDROWS=rows;

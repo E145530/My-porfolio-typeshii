@@ -32,7 +32,7 @@ input[type=checkbox]{width:auto}
 label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15px}
 .tabs{display:flex;gap:10px;margin-bottom:20px}.tabs button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
-.srow{display:grid;grid-template-columns:1fr 90px 44px;gap:8px}.srow button{padding:0;min-height:44px}
+.srow{display:grid;grid-template-columns:120px 1fr 44px;gap:8px}.srow button{padding:0;min-height:44px}
 #msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
 </style>
 </head>
@@ -89,7 +89,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       <label>Background videos (up to 6, they loop in order)<input name="videos" type="file" multiple accept="video/*"></label>
       <div class="have" data-k="idvideos"></div>
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
-      <div><small>Stats: what this identity is known for (up to 6)</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add stat</button></div>
+      <div><small>Social accounts for this identity (up to 6). The buttons open these links.</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add social</button></div>
+      <label>If there are no social accounts, show<select name="hidden"><option value="Hidden Identity">Hidden Identity</option><option value="Identity Dropped">Identity Dropped</option></select></label>
       <label>Font<select name="font"><option value="nexa">Nexa Heavy</option><option value="orbitron">Orbitron</option><option value="cinzel">Cinzel</option></select></label>
       <div class="cols">
         <label>Card<input name="bg" type="color" value="#0a1230"></label>
@@ -226,12 +227,13 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
   var idf=$('idform'),idEd=null,idOld=null,idRows=[];
   var F=function(n){return idf.elements[n]};
   function pub(p){return /^assets\//.test(p)?p:db.storage.from(BUCKET).getPublicUrl(p).data.publicUrl}
-  function addStat(l,v){
+  var PL=[['instagram','Instagram'],['tiktok','TikTok'],['youtube','YouTube'],['x','X'],['twitch','Twitch'],['discord','Discord'],['github','GitHub'],['facebook','Facebook'],['spotify','Spotify'],['snapchat','Snapchat'],['threads','Threads'],['website','Website']];
+  function addStat(p,url){
     var box=$('stats');if(box.children.length>=6)return;
-    var r=document.createElement('div'),a=document.createElement('input'),b=document.createElement('input'),x=document.createElement('button');
-    r.className='srow';a.placeholder='Label (e.g. Coding)';a.maxLength=14;a.value=l||'';
-    b.type='number';b.min=0;b.max=100;b.placeholder='0-100';b.value=v==null?'':v;
-    x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove stat');x.onclick=function(){r.remove()};
+    var r=document.createElement('div'),a=document.createElement('select'),b=document.createElement('input'),x=document.createElement('button');
+    r.className='srow';PL.forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];a.appendChild(op)});a.value=p||'instagram';a.setAttribute('aria-label','Platform');
+    b.type='url';b.placeholder='https://...';b.maxLength=300;b.value=url||'';b.setAttribute('aria-label','Link');
+    x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove social');x.onclick=function(){r.remove()};
     r.append(a,b,x);box.appendChild(r);
   }
   $('addstat').onclick=function(){addStat()};
@@ -248,14 +250,16 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
   }
   function idReset(){
     idEd=null;idf.reset();idHave(null);idOld=null;$('stats').textContent='';
-    for(var i=0;i<4;i++)addStat();
+    addStat();
     F('sort').value=idRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
     $('idsave').textContent='Publish identity';$('idcancel').hidden=true;
   }
   $('idcancel').onclick=idReset;
   run(idf,async function(){
-    var stats=Array.from($('stats').children).map(function(r){var i=r.querySelectorAll('input');return {label:i[0].value.trim(),value:Math.max(0,Math.min(100,parseInt(i[1].value,10)||0))}}).filter(function(x){return x.label});
-    var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,stats:stats};
+    var socials=Array.from($('stats').children).map(function(r){return {platform:r.querySelector('select').value,url:r.querySelector('input').value.trim()}}).filter(function(x){return x.url});
+    var bad=socials.filter(function(x){return !/^https?:\/\//i.test(x.url)})[0];
+    if(bad)throw new Error('Social links must start with https://  ('+bad.url+')');
+    var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,socials:socials,hidden_label:F('hidden').value};
     var gone=Array.from(idf.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
     var vids=((idOld&&idOld.videos)||[]).filter(keep),logo=idOld&&idOld.logo&&keep(idOld.logo)?idOld.logo:null;
@@ -292,7 +296,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
         idReset();idOld=u;idEd=u.id;idHave(u);
         F('nm').value=u.name;F('tag').value=u.tag;F('bio').value=u.bio;F('sort').value=u.sort;F('font').value=u.font;
         ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;
-        $('stats').textContent='';(u.stats||[]).forEach(function(x){addStat(x.label,x.value)});if(!(u.stats||[]).length)addStat();
+        F('hidden').value=u.hidden_label||'Hidden Identity';$('stats').textContent='';(u.socials||[]).forEach(function(x){addStat(x.platform,x.url)});if(!(u.socials||[]).length)addStat();
         $('idsave').textContent='Save changes';$('idcancel').hidden=false;idf.scrollIntoView({behavior:'smooth'});
       };
       d.onclick=async function(){
@@ -300,7 +304,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
         try{var gone=ok(await db.from('identities').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.logo].concat(u.videos||[]));if(idEd===u.id)idReset();say('Deleted.');await idLoad()}catch(x){say(x.message)}
       };
       row.append(e,d);
-      li.append(el('small','No. '+u.sort+' · '+u.font),el('strong',u.name),el('p',u.bio),el('small',(u.stats||[]).length+' stats · '+(u.videos||[]).length+' videos · '+(u.logo?'logo':'no logo')),row);list.appendChild(li);
+      li.append(el('small','No. '+u.sort+' · '+u.font),el('strong',u.name),el('p',u.bio),el('small',(u.socials||[]).length+' socials · '+(u.videos||[]).length+' videos · '+(u.logo?'logo':'no logo')),row);list.appendChild(li);
     });
   }
   document.querySelectorAll('.tabs button').forEach(function(b){
