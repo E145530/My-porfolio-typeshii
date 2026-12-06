@@ -821,7 +821,6 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
    +'<div><dt>Hobbies</dt><dd>Side A: taking pictures, drawing. Side B: playing music, coding.</dd></div>'
    +'<div><dt>Personality</dt><dd>Ambivert (maybe)</dd></div><div><dt>Role</dt><dd>Student</dd></div>'
    +'<div><dt>Medical condition</dt><dd>Broken bone in the left hand<em>in a cast</em></dd></div>'
-   +'<div><dt>Relationship status</dt><dd>Post-breakup (2 times)<em>survived, twice</em></dd></div>'
    +'<div><dt>Nationality</dt><dd>Malaysian</dd></div></dl><button type="button" id="again">Reveal again</button></div>';
   function setName(t){h1.textContent=t;h1.dataset.text=t}
   function burst(ms){if(calm)return;h1.classList.add('gl');rvT.push(setTimeout(function(){h1.classList.remove('gl')},ms))}
@@ -831,7 +830,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     stopReveal();var rn=document.getElementById('rn'),ag=document.getElementById('again'),av=document.getElementById('av');
     if(ag)ag.disabled=true;burst(190);
     later(function(){
-      setName('Zakwan');if(rn)rn.textContent='Zakwan';if(av){av.classList.remove('run');av.getBoundingClientRect();av.classList.add('run')}
+      setName('Zakwan');if(rn)rn.textContent='Muhammad Zakwan Bin Azmi';if(av){av.classList.remove('run');av.getBoundingClientRect();av.classList.add('run')}
       (function flash(){later(function(){burst(150);setName(NICK);later(function(){setName('Zakwan')},150);flash()},2500+Math.random()*3500)})();
       later(function(){
         stopReveal();burst(190);
