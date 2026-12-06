@@ -657,7 +657,18 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   orbit.addEventListener('pointerout',function(){hold=false});
   window.addEventListener('hashchange',function(){setOrbit(false)});
   btn.onclick=enter;
-  sig.onclick=function(){if(!B.classList.contains('entered'))enter();else setOrbit(!home.classList.contains('orbiting'))};
+  var sigLeave=0;
+  /* clicking the logo while a menu page is open: close the page first (back to the planet menu), then close the planet once that has settled */
+  sig.onclick=function(){
+    if(!B.classList.contains('entered'))return enter();
+    if(sigLeave)return;
+    if(paneOn){
+      closePane();
+      sigLeave=setTimeout(function(){sigLeave=0;if(!paneOn&&home.classList.contains('orbiting'))setOrbit(false)},1250);
+      return;
+    }
+    setOrbit(!home.classList.contains('orbiting'));
+  };
   sig.tabIndex=0;sig.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();sig.onclick()}};
   window.addEventListener('resize',function(){if(B.classList.contains('entered')){sig.style.transition='none';place()}});
 
