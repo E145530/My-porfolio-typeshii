@@ -68,7 +68,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -168,6 +168,21 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="iflist"></ul>
     </div>
+    <div id="tab-proj" hidden>
+    <h2>Projects</h2>
+    <form id="pjform">
+      <label>Title<input name="ptitle" maxlength="80" required></label>
+      <label>Description<textarea name="pdesc" maxlength="600" rows="3"></textarea></label>
+      <label>Link to open it (optional)<input name="plink" type="url" maxlength="300" placeholder="https://..."></label>
+      <label>Tags, separated by commas (up to 6)<input name="ptags" maxlength="120" placeholder="Art, Coding"></label>
+      <label>Cover image<input name="pcover" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" id="pjhave"></div>
+      <label>Order (1 shows first)<input name="psort" type="number" min="0" max="999" value="1"></label>
+      <button class="main" id="pjsave">Add project</button>
+      <button type="button" id="pjcancel" hidden>Cancel</button>
+    </form>
+    <ul id="pjlist"></ul>
+    </div>
     <div id="tab-soc" hidden>
     <h2>Socials</h2>
     <form id="soform">
@@ -222,7 +237,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -618,13 +633,64 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       row.append(e,d);li.append(el('small','No. '+u.sort+(u.secret?' · hidden real name':'')),el('strong',u.label),el('p',u.secret?u.value+' (shows as ••••••)':u.value+(u.note?' — '+u.note:'')),row);list.appendChild(li);
     });
   }
+
+  /* ---------- projects ---------- */
+  var pjRows=[],pjEd=null,pjOld=null,pf=$('pjform');
+  function pjHave(u){
+    var box=$('pjhave');box.textContent='';if(!u||!u.cover)return;
+    var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement('img');
+    m.src=pub(u.cover);m.alt='';l.appendChild(m);c.type='checkbox';c.value=u.cover;s.append(c,' Remove cover');l.appendChild(s);box.appendChild(l);
+  }
+  function pjReset(){
+    pjEd=null;pjOld=null;pf.reset();pjHave(null);pf.elements.psort.value=pjRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('pjsave').textContent='Add project';$('pjcancel').hidden=true;
+  }
+  $('pjcancel').onclick=pjReset;
+  run(pf,async function(){
+    var link=pf.elements.plink.value.trim();
+    if(link&&!/^https?:\/\//i.test(link))throw new Error('The link must start with https://');
+    var tags=pf.elements.ptags.value.split(',').map(function(t){return t.trim()}).filter(Boolean);
+    if(tags.length>6)throw new Error('Up to 6 tags.');
+    var row={title:pf.elements.ptitle.value.trim(),description:pf.elements.pdesc.value.trim(),link:link,tags:tags,sort:parseInt(pf.elements.psort.value,10)||0};
+    var newCv=pf.elements.pcover.files[0],rm=!!pf.querySelector('#pjhave input:checked'),oldCv=pjOld&&pjOld.cover||null,keepCv=rm?null:oldCv,added=[],replaced=[];
+    if(newCv&&(!/^image\//.test(newCv.type)||newCv.size>8388608))throw new Error('The cover must be a picture up to 8 MB.');
+    if(rm&&oldCv)replaced.push(oldCv);
+    try{
+      if(newCv){
+        var path=crypto.randomUUID()+'.'+(newCv.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+        say('Uploading cover...');ok(await db.storage.from(BUCKET).upload(path,newCv,{contentType:newCv.type}));added.push(path);
+        if(keepCv)replaced.push(keepCv);keepCv=path;
+      }
+      row.cover=keepCv;
+      var t=db.from('projects');
+      var saved=ok(await (pjEd?t.update(row).eq('id',pjEd):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop(added);throw x}
+    await drop(replaced);
+    say('Saved. It is now in the folder on your website.');await pjLoad();pjReset();
+  });
+  async function pjLoad(){
+    pjRows=ok(await db.from('projects').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('pjlist');list.textContent='';
+    if(!pjRows.length)list.appendChild(el('small','No projects yet.'));
+    pjRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){pjReset();pjOld=u;pjEd=u.id;pjHave(u);pf.elements.ptitle.value=u.title;pf.elements.pdesc.value=u.description||'';pf.elements.plink.value=u.link||'';pf.elements.ptags.value=(u.tags||[]).join(', ');pf.elements.psort.value=u.sort;$('pjsave').textContent='Save changes';$('pjcancel').hidden=false;pf.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.title+'"?'))return;
+        try{var gone=ok(await db.from('projects').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.cover]);if(pjEd===u.id)pjReset();say('Deleted.');await pjLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+(u.cover?' · cover':' · no cover')+((u.tags||[]).length?' · '+u.tags.join(', '):'')),el('strong',u.title),el('p',u.description||''),row);list.appendChild(li);
+    });
+  }
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','info'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
+      ['updates','ids','music','soc','info','proj'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
