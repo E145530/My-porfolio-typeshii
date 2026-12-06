@@ -308,7 +308,9 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 #updates .head:focus-visible{outline:1px solid var(--accent);outline-offset:-2px;border-radius:18px}
 #updates .name{display:block;font:400 18px var(--sans);margin-top:8px}
 #updates .thumb{position:relative;margin:0 14px 14px;cursor:pointer}
-#updates .thumb:empty,#updates li.open .thumb{display:none}
+#updates .thumb:empty{display:none}
+#updates li.open .thumb{visibility:hidden;height:0;margin-top:0;margin-bottom:0;overflow:hidden}
+#updates .thumb video{aspect-ratio:1/1}
 #updates .thumb img,#updates .thumb video{display:block;width:100%;height:auto;min-height:60px;border-radius:12px;pointer-events:none;background:#111}
 #updates .count{position:absolute;right:10px;bottom:10px;padding:4px 12px;border-radius:99px;background:rgba(0,0,0,.7);color:#fff;font:400 13px var(--sans)}
 #updates .more{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
@@ -1100,7 +1102,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     var queued=false,active=null;
     function all(){return list.querySelectorAll('video,audio')}
     function home(){return document.body.classList.contains('entered')&&document.body.dataset.route===(rt||'home')&&!document.hidden}
-    function shown(m){return !m.closest('[hidden]')&&!(m.closest('.thumb')&&m.closest('li').classList.contains('open'))}
+    function shown(m){var o=m.closest('li').classList.contains('open');return !m.closest('[hidden]')&&!(m.closest('.thumb')&&o)&&!(m.closest('.more')&&!o)}
     function part(el){var r=el.getBoundingClientRect(),H=window.innerHeight,h=el.tagName==='AUDIO'?0:r.height;return h?(Math.min(r.bottom,H)-Math.max(r.top,0))/Math.min(h,H):0}
     function off(el){var r=el.getBoundingClientRect();return Math.abs((r.top+r.bottom)/2-window.innerHeight/2)}
     /* videos and music are picked separately: a silent video can play beside another card's music */
@@ -1171,7 +1173,12 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
       var kind=u.thumb||'auto';if(kind==='auto')kind=photos.length?'photo':videos.length?'video':u.music?'music':'none';
       function url(p){return base+encodeURIComponent(p)}
       function photo(p){var im=el('img');im.alt=u.title;im.loading='lazy';im.dataset.src=url(p);return im}
-      function video(p,full){var v=el('video');v.muted=true;v.loop=true;v.controls=full;v.preload='none';v.setAttribute('muted','');v.setAttribute('playsinline','');v.dataset.src=url(p);return v}
+      function video(p,full){var v=el('video');v.muted=true;v.loop=true;v.controls=false;v.preload='metadata';v.setAttribute('muted','');v.setAttribute('playsinline','');v.dataset.src=url(p);v.src=v.dataset.src;
+        /* real ratio as soon as it is known, so the card does not change height when the video loads */
+        v.addEventListener('loadedmetadata',function(){if(v.videoWidth)v.style.aspectRatio=v.videoWidth+' / '+v.videoHeight});
+        /* the native play bar only appears once the video is touched (it flashed on every autoplay) */
+        if(full)v.addEventListener('pointerdown',function(){v.controls=true},{once:true});
+        return v}
       if(kind==='photo'&&photos.length){var im=photo(photos[0]);im.src=im.dataset.src;thumb.appendChild(im)}
       if(kind==='video'&&videos.length)thumb.appendChild(video(videos[0],false));
       /* "+N": how many more pictures and videos are inside */
@@ -1184,23 +1191,38 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
       if(u.music){var pl=player(url(u.music));if(kind==='music')li.insertBefore(pl,more);else more.appendChild(pl)}
       /* everything else loads and shows only after a tap */
       head.onclick=function(){
-        var open=more.hidden;head.setAttribute('aria-expanded',open);li.classList.toggle('open',open);
+        var open=!li.classList.contains('open'),calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,ms=380,ease='cubic-bezier(.2,.7,.2,1)';
+        /* current heights first: a tap in the middle of an animation continues from where it is */
+        var t0=thumb.offsetHeight,m0=more.hidden?0:more.offsetHeight;
         if(more._anim)more._anim.cancel();
-        var calm=window.matchMedia('(prefers-reduced-motion:reduce)').matches,ms=380,ease='cubic-bezier(.2,.7,.2,1)';
+        if(thumb._anim)thumb._anim.cancel();
+        head.setAttribute('aria-expanded',open);li.classList.toggle('open',open);
+        /* the same clip keeps its place when the card opens or closes */
+        var tv=thumb.querySelector('video'),fv=more.querySelector('video');
+        if(tv&&fv&&tv.dataset.src===fv.dataset.src){
+          var from=open?tv:fv,to=open?fv:tv,t=from.currentTime;
+          if(to.readyState>=1)to.currentTime=t;else to.addEventListener('loadedmetadata',function(){to.currentTime=t},{once:true});
+        }
         if(open){
           more.hidden=false;
           more.querySelectorAll('img').forEach(function(m){if(!m.src)m.src=m.dataset.src});
+          more.querySelectorAll('video').forEach(load);
           if(!calm&&more.animate){
             var h=more.scrollHeight;
-            more._anim=more.animate([{height:'0px',opacity:0,transform:'translateY(-8px)'},{height:h+'px',opacity:1,transform:'none'}],{duration:ms,easing:ease});
+            more._anim=more.animate([{height:m0+'px',opacity:m0?1:0,transform:m0?'none':'translateY(-8px)'},{height:h+'px',opacity:1,transform:'none'}],{duration:ms,easing:ease});
             more._anim.onfinish=function(){more._anim=null};
+            /* the thumbnail shrinks at the same speed the details grow (it used to vanish at once = a jump) */
+            if(t0&&thumb.animate){thumb._anim=thumb.animate([{height:t0+'px',marginBottom:'14px',opacity:1,visibility:'visible'},{height:'0px',marginBottom:'0px',opacity:0,visibility:'visible'}],{duration:ms,easing:ease});thumb._anim.onfinish=function(){thumb._anim=null}}
           }
-        }else if(!calm&&more.animate){
-          var a=more.animate([{height:more.offsetHeight+'px',opacity:1,transform:'none'},{height:'0px',opacity:0,transform:'translateY(-8px)'}],{duration:ms-80,easing:ease});
-          more._anim=a;
-          a.onfinish=function(){more.hidden=true;more._anim=null};
-          a.oncancel=function(){};
-        }else more.hidden=true;
+        }else{
+          var t1=thumb.offsetHeight; /* its full height again now that the card is closed */
+          if(!calm&&more.animate){
+            var a=more.animate([{height:(m0||more.offsetHeight)+'px',opacity:1,transform:'none'},{height:'0px',opacity:0,transform:'translateY(-8px)'}],{duration:ms-80,easing:ease});
+            more._anim=a;
+            a.onfinish=function(){more.hidden=true;more._anim=null};
+            if(t1&&thumb.animate){thumb._anim=thumb.animate([{height:t0+'px',marginBottom:t0?'14px':'0px',opacity:t0?1:0,visibility:'visible'},{height:t1+'px',marginBottom:'14px',opacity:1,visibility:'visible'}],{duration:ms-80,easing:ease});thumb._anim.onfinish=function(){thumb._anim=null}}
+          }else more.hidden=true;
+        }
       };
     return li;
   }
