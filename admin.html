@@ -86,6 +86,8 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       <label>Order (1 shows first)<input name="sort" type="number" min="0" max="999" value="1"></label>
       <label>Logo / symbol (image)<input name="logo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
       <div class="have" data-k="logo"></div>
+      <label>Card background picture (optional)<input name="bgimg" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" data-k="bgimg"></div>
       <label>Background videos (up to 6, they loop in order)<input name="videos" type="file" multiple accept="video/*"></label>
       <div class="have" data-k="idvideos"></div>
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
@@ -248,10 +250,10 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
   function idHave(u){
     idf.querySelectorAll('.have').forEach(function(box){
       box.textContent='';if(!u)return;
-      var k=box.dataset.k,list=k==='logo'?(u.logo?[u.logo]:[]):(u.videos||[]);
+      var k=box.dataset.k,list=k==='logo'?(u.logo?[u.logo]:[]):k==='bgimg'?(u.bg_image?[u.bg_image]:[]):(u.videos||[]);
       list.forEach(function(path){
-        var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement(k==='logo'?'img':'video');
-        m.src=pub(path);if(k!=='logo'){m.muted=true;m.preload='metadata'}
+        var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement(k==='video'||k==='idvideos'?'video':'img');
+        m.src=pub(path);if(m.tagName==='VIDEO'){m.muted=true;m.preload='metadata'}
         l.appendChild(m);c.type='checkbox';c.value=path;s.append(c,' Remove');l.appendChild(s);box.appendChild(l);
       });
     });
@@ -270,22 +272,22 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,socials:socials,hidden_label:F('hidden').value};
     var gone=Array.from(idf.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
-    var vids=((idOld&&idOld.videos)||[]).filter(keep),logo=idOld&&idOld.logo&&keep(idOld.logo)?idOld.logo:null;
+    var vids=((idOld&&idOld.videos)||[]).filter(keep),logo=idOld&&idOld.logo&&keep(idOld.logo)?idOld.logo:null,bgi=idOld&&idOld.bg_image&&keep(idOld.bg_image)?idOld.bg_image:null,newBg=F('bgimg').files[0];
     var newLogo=F('logo').files[0],newVids=Array.from(F('videos').files);
     if(vids.length+newVids.length>6)throw new Error('Up to 6 videos per identity.');
-    var big=[newLogo].concat(newVids).filter(function(f){return f&&f.size>52428800})[0];
+    var big=[newLogo,newBg].concat(newVids).filter(function(f){return f&&f.size>52428800})[0];
     if(big)throw new Error(big.name+' is over 50 MB.');
     var added=[],replaced=gone.slice();
     try{
-      var queue=(newLogo?[['logo',newLogo]]:[]).concat(newVids.map(function(f){return ['video',f]})),n=0;
+      var queue=(newLogo?[['logo',newLogo]]:[]).concat(newBg?[['bg',newBg]]:[]).concat(newVids.map(function(f){return ['video',f]})),n=0;
       for(var q of queue){
         say('Uploading '+(++n)+' of '+queue.length+'...');
         var path=crypto.randomUUID()+'.'+(q[1].name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
         ok(await db.storage.from(BUCKET).upload(path,q[1],{contentType:q[1].type}));
         added.push(path);
-        if(q[0]==='logo'){if(logo)replaced.push(logo);logo=path}else vids.push(path);
+        if(q[0]==='logo'){if(logo)replaced.push(logo);logo=path}else if(q[0]==='bg'){if(bgi)replaced.push(bgi);bgi=path}else vids.push(path);
       }
-      row.logo=logo;row.videos=vids;
+      row.logo=logo;row.bg_image=bgi;row.videos=vids;
       var t=db.from('identities');
       var saved=ok(await (idEd?t.update(row).eq('id',idEd):t.insert(row)).select());
       if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
@@ -353,10 +355,10 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       };
       d.onclick=async function(){
         if(!confirm('Delete "'+u.name+'"?'))return;
-        try{var gone=ok(await db.from('identities').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.logo].concat(u.videos||[]));if(idEd===u.id)idReset();say('Deleted.');await idLoad()}catch(x){say(x.message)}
+        try{var gone=ok(await db.from('identities').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.logo,u.bg_image].concat(u.videos||[]));if(idEd===u.id)idReset();say('Deleted.');await idLoad()}catch(x){say(x.message)}
       };
       row.append(e,d);
-      li.append(el('small','No. '+u.sort+' · '+u.font),el('strong',u.name),el('p',u.bio),el('small',(u.socials||[]).length+' socials · '+(u.videos||[]).length+' videos · '+(u.logo?'logo':'no logo')),row);list.appendChild(li);
+      li.append(el('small','No. '+u.sort+' · '+u.font),el('strong',u.name),el('p',u.bio),el('small',(u.socials||[]).length+' socials · '+(u.videos||[]).length+' videos · '+(u.logo?'logo':'no logo')+' · '+(u.bg_image?'picture bg':'no picture bg')),row);list.appendChild(li);
     });
   }
   document.querySelectorAll('.tabs button').forEach(function(b){
