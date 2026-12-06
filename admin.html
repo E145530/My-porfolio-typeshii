@@ -34,6 +34,14 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
 .srow{display:grid;grid-template-columns:120px 1fr 44px;gap:8px}.srow button{padding:0;min-height:44px}
 #msg{margin-bottom:12px;color:#ffb347;min-height:1.6em}
+details.mf{border:1px solid #444;border-radius:12px;padding:10px 12px}
+details.mf summary{cursor:pointer;color:#fff;font-size:15px}
+details.mf>small{display:block;margin-top:8px}
+.mfrow{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;margin-top:14px}
+.mfrow img{width:72px;height:72px;object-fit:contain;padding:4px;background:#1a2147;border-radius:10px}
+.mfrow .mfl{display:flex;flex-direction:column;gap:6px;color:#fff;font-size:14px}
+.mfrow .mfl small{color:#aaa}
+.mfrow label.chk{font-size:13px;color:#aaa}
 </style>
 </head>
 <body>
@@ -92,6 +100,15 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       <div class="have" data-k="idvideos"></div>
       <label class="chk"><input name="flash" type="checkbox" checked> Flash, then freeze the frame at the end of each clip</label>
       <label class="chk"><input name="mascot" type="checkbox"> Little character on this card (walks, sits, lies down and chats)</label>
+      <details class="mf" id="mfdet">
+        <summary>Character pictures (optional)</summary>
+        <small>Replace any pose with your own PNG with a transparent background. Poses you leave empty keep the built-in picture. Draw every pose at the same scale (like the sample set). The empty space around each picture is trimmed automatically, so the feet should touch the bottom edge of the artwork (a ground shadow counts as part of it).</small>
+        <div id="mfgrid"></div>
+        <div class="cols" style="margin-top:14px">
+          <label>Character height (px)<input name="mf_size" type="number" min="40" max="160" value="72"></label>
+        </div>
+        <label class="chk" style="margin-top:10px"><input name="mf_left" type="checkbox"> My pictures face left (the built-in ones face the front)</label>
+      </details>
       <div><small>Social accounts for this identity (up to 6). The buttons open these links.</small><div id="stats" style="display:flex;flex-direction:column;gap:8px;margin-top:6px"></div><button type="button" id="addstat" style="margin-top:8px">Add social</button></div>
       <label>If there are no social accounts, show<select name="hidden"><option value="Hidden Identity">Hidden Identity</option><option value="Identity Dropped">Identity Dropped</option></select></label>
       <label>Font (add more under "Fonts" below)<select name="font"></select></label>
@@ -259,8 +276,50 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       });
     });
   }
+  /* ---------- character pictures ---------- */
+  var MF=[['idle','Standing'],['sit','Sitting'],['lie','Lying down'],['talk','Talking'],['walk1','Walking, step 1'],['walk2','Walking, step 2'],['walkmid','Walking, middle']],mfOld={};
+  (function(){
+    var g=$('mfgrid');
+    MF.forEach(function(o){
+      var r=document.createElement('div'),im=document.createElement('img'),box=document.createElement('div'),t=document.createElement('strong'),f=document.createElement('input'),l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');
+      r.className='mfrow';r.dataset.k=o[0];im.alt='';box.className='mfl';t.textContent=o[1];t.style.fontWeight='400';
+      f.type='file';f.name='mf_'+o[0];f.accept='image/png,image/webp,image/gif';
+      l.className='chk';l.hidden=true;c.type='checkbox';c.name='mfd_'+o[0];s.textContent='Go back to the built-in picture';l.append(c,s);
+      box.append(t,f,l);r.append(im,box);g.appendChild(r);
+    });
+  })();
+  function mfRender(u){
+    mfOld=(u&&u.mascot_frames&&typeof u.mascot_frames==='object')?u.mascot_frames:{};
+    var cfg=(u&&u.mascot_cfg&&typeof u.mascot_cfg==='object')?u.mascot_cfg:{};
+    F('mf_size').value=cfg.size||72;F('mf_left').checked=cfg.faceLeft===true;
+    var any=false;
+    $('mfgrid').querySelectorAll('.mfrow').forEach(function(r){
+      var k=r.dataset.k,e=mfOld[k],has=!!(e&&e.p);if(has)any=true;
+      r.querySelector('img').src=has?pub(e.p):'mascot/'+k+'.png';
+      r.querySelector('label').hidden=!has;
+    });
+    $('mfdet').open=any;
+  }
+  /* crop the empty space around a picture so every pose lines up on the card */
+  async function trimImage(file){
+    if(!/^image\/(png|webp|gif)$/.test(file.type))throw new Error(file.name+': use a PNG, WebP or GIF with a transparent background.');
+    if(file.size>8388608)throw new Error(file.name+' is over 8 MB. Character pictures can be up to 8 MB.');
+    var bmp;try{bmp=await createImageBitmap(file)}catch(x){throw new Error(file.name+' could not be read as a picture.')}
+    var w=bmp.width,h=bmp.height;
+    if(w>4000||h>4000)throw new Error(file.name+' is larger than 4000 px. Please shrink it.');
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bmp,0,0);
+    var d=x.getImageData(0,0,w,h).data,x0=w,y0=h,x1=-1,y1=-1;
+    for(var y=0;y<h;y++){for(var i=0;i<w;i++){if(d[(y*w+i)*4+3]>8){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}}}
+    if(x1<0)throw new Error(file.name+' looks completely transparent.');
+    var o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;
+    o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+    var blob=await new Promise(function(r){o.toBlob(r,'image/png')});
+    if(!blob)throw new Error(file.name+' could not be processed.');
+    return {blob:blob,w:o.width,h:o.height};
+  }
   function idReset(){
-    idEd=null;idf.reset();idHave(null);idOld=null;$('stats').textContent='';
+    idEd=null;idf.reset();idHave(null);idOld=null;$('stats').textContent='';mfRender(null);
     addStat();
     F('sort').value=idRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
     $('idsave').textContent='Publish identity';$('idcancel').hidden=true;
@@ -271,6 +330,16 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     var bad=socials.filter(function(x){return !/^https?:\/\//i.test(x.url)})[0];
     if(bad)throw new Error('Social links must start with https://  ('+bad.url+')');
     var row={name:F('nm').value.trim(),tag:F('tag').value.trim()||'Alias',bio:F('bio').value.trim(),sort:parseInt(F('sort').value,10)||0,font:F('font').value,bg:F('bg').value,ink:F('ink').value,c1:F('c1').value,c2:F('c2').value,c3:F('c3').value,flash:F('flash').checked,mascot:F('mascot').checked,socials:socials,hidden_label:F('hidden').value};
+    var size=Math.round(+F('mf_size').value||72);if(size<40||size>160)throw new Error('Character height must be between 40 and 160.');
+    row.mascot_cfg={size:size,faceLeft:F('mf_left').checked};
+    /* check and trim every new character picture before uploading anything */
+    var frames={},mfNew=[],mfGone=[];
+    for(var m of MF){
+      var mk=m[0],mfile=F('mf_'+mk).files[0],prev=mfOld[mk];
+      if(mfile)mfNew.push([mk,await trimImage(mfile)]);
+      else if(F('mfd_'+mk).checked){if(prev&&prev.p)mfGone.push(prev.p)}
+      else if(prev&&prev.p)frames[mk]=prev;
+    }
     var gone=Array.from(idf.querySelectorAll('.have input:checked')).map(function(c){return c.value});
     function keep(p){return gone.indexOf(p)<0}
     var vids=((idOld&&idOld.videos)||[]).filter(keep),logo=idOld&&idOld.logo&&keep(idOld.logo)?idOld.logo:null,bgi=idOld&&idOld.bg_image&&keep(idOld.bg_image)?idOld.bg_image:null,newBg=F('bgimg').files[0];
@@ -278,8 +347,17 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
     if(vids.length+newVids.length>6)throw new Error('Up to 6 videos per identity.');
     var big=[newLogo,newBg].concat(newVids).filter(function(f){return f&&f.size>52428800})[0];
     if(big)throw new Error(big.name+' is over 50 MB.');
-    var added=[],replaced=gone.slice();
+    var added=[],replaced=gone.concat(mfGone);
     try{
+      for(var mn of mfNew){
+        say('Uploading character picture '+(mfNew.indexOf(mn)+1)+' of '+mfNew.length+'...');
+        var mpath=crypto.randomUUID()+'.png';
+        ok(await db.storage.from(BUCKET).upload(mpath,mn[1].blob,{contentType:'image/png'}));
+        added.push(mpath);
+        if(mfOld[mn[0]]&&mfOld[mn[0]].p)replaced.push(mfOld[mn[0]].p);
+        frames[mn[0]]={p:mpath,w:mn[1].w,h:mn[1].h};
+      }
+      row.mascot_frames=frames;
       var queue=(newLogo?[['logo',newLogo]]:[]).concat(newBg?[['bg',newBg]]:[]).concat(newVids.map(function(f){return ['video',f]})),n=0;
       for(var q of queue){
         say('Uploading '+(++n)+' of '+queue.length+'...');
@@ -350,7 +428,7 @@ label.chk{flex-direction:row;align-items:center;gap:10px;color:#fff;font-size:15
       e.onclick=function(){
         idReset();idOld=u;idEd=u.id;idHave(u);
         F('nm').value=u.name;F('tag').value=u.tag;F('bio').value=u.bio;F('sort').value=u.sort;fontOptions(u.font);
-        ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;F('mascot').checked=!!u.mascot;
+        ['bg','ink','c1','c2','c3'].forEach(function(k){F(k).value=u[k]});F('flash').checked=!!u.flash;F('mascot').checked=!!u.mascot;mfRender(u);
         F('hidden').value=u.hidden_label||'Hidden Identity';$('stats').textContent='';(u.socials||[]).forEach(function(x){addStat(x.platform,x.url)});if(!(u.socials||[]).length)addStat();
         $('idsave').textContent='Save changes';$('idcancel').hidden=false;idf.scrollIntoView({behavior:'smooth'});
       };
