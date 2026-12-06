@@ -378,10 +378,11 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 #updates-pager .gap{min-width:0;padding:0 2px;border:0;background:none;color:var(--muted);cursor:default}
 #updates #updates-count{text-align:center;margin:14px auto 0;font:300 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 
-#home.pane #slot,#home.unpane #slot{transition:width 1.2s cubic-bezier(.16,1,.3,1),height 1.2s cubic-bezier(.16,1,.3,1),margin-top 1.2s cubic-bezier(.16,1,.3,1)}
-#home.pane #slot{width:calc(var(--sw) * .62);height:calc(var(--sw) * .62);margin-top:180px}
+#home.pane #slot,#home.unpane #slot{transition:width 1.2s cubic-bezier(.16,1,.3,1),height 1.2s cubic-bezier(.16,1,.3,1),margin-top 1.2s cubic-bezier(.16,1,.3,1),translate 1.2s cubic-bezier(.16,1,.3,1)}
+#home.pane #slot{width:calc(var(--sw) * .62);height:calc(var(--sw) * .62);margin-top:88px;translate:calc((var(--cw,100vw) - 100%) / 2 - 18px) 0} /* menu page open: signature + title move to the top-right corner so the picked menu label (top-left) never sits on them. In translate, 100% = the element's own width. */
 #home h1{transition:margin-top .8s cubic-bezier(.77,0,.18,1),font-size .9s cubic-bezier(.16,1,.3,1)}
-#home.pane h1{font-size:clamp(24px,6.4vw,42px)}
+#home.pane h1{font-size:clamp(24px,6.4vw,42px);translate:calc(var(--cw,100vw) / 2 - 50% - 2px) 0}
+#home h1{transition:margin-top .8s cubic-bezier(.77,0,.18,1),font-size .9s cubic-bezier(.16,1,.3,1),translate 1.2s cubic-bezier(.16,1,.3,1)}
 #pane .idtop+dl{margin-top:4px}
 #again{display:block;margin:16px auto 0}
 /* orbit menu -> in-page pane: planet slides to the left edge, picked label rides with it, name glitches, content opens below */
@@ -556,6 +557,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   var lp=loop.play();if(lp&&lp.catch)lp.catch(function(){});
   setTimeout(function(){if(draw.readyState<2&&!sig.classList.contains('looping'))startLoop()},5000);
 
+  function setCw(){document.documentElement.style.setProperty('--cw',document.documentElement.clientWidth+'px')}setCw();window.addEventListener('resize',setCw);
   function place(){var r=slot.getBoundingClientRect();sig.style.left=r.left+'px';sig.style.top=(r.top+window.scrollY)+'px';sig.style.width=r.width+'px'}
   window.gkPlace=function(){if(B.classList.contains('entered'))place()};
   function enter(){
@@ -966,7 +968,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     lensC.forEach(function(r){r.forEach(function(e){e.style.display='none'})});lensS=[];
     var o=orbit.getBoundingClientRect(),ax=o.left+o.width/2,ay=o.top+135;
     var sat=parseFloat(getComputedStyle(document.documentElement).paddingTop)||0,fs=Math.min(window.innerWidth*.68,440)*.62;
-    var dx=-planet.offsetWidth*.12-ax,dy=sat+180+fs*.14-window.scrollY-ay;
+    var dx=-planet.offsetWidth*.12-ax,dy=sat+180+(180-88)+fs*.14-window.scrollY-ay; /* +92: the signature block now sits 92px higher (see #home.pane #slot), and the planet is laid out after it, so it is pushed back down to where it was */
     home.style.setProperty('--pdx',dx+'px');home.style.setProperty('--pdy',dy+'px');
     pane.innerHTML=n==='info'?INFO:n==='identity'?'<div class="card idnone"><p>Loading…</p></div>':'<div class="card"><h2>'+PD[n][0]+'</h2><p>'+PD[n][1]+'</p><span class="ph">Coming soon</span></div>';
     a.classList.add('sel');a.style.zIndex=4;home.classList.add('pane');track(1500);B.classList.add('pane-open');paneOn=n;dimSig(true);
