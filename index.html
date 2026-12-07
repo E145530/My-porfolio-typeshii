@@ -178,7 +178,7 @@ section.page .dvsub{text-align:center;width:100%;max-width:none;color:var(--mute
 .dvc-btn:hover::after{opacity:1}
 .dvc-stage{position:relative;height:236px;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 55% at 50% 62%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 72%)}
 .dvc-stage::before{content:"";position:absolute;bottom:20px;left:22%;right:22%;height:14px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%);filter:blur(4px)}
-.dvc-info{padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.dvc-info{padding:18px;display:flex;flex-direction:column;gap:8px}
 .dvc-info h3{margin:0;font:400 18px var(--sans)}
 .dvrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dvtype{padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font:300 11px var(--sans);letter-spacing:.12em;text-transform:uppercase}
@@ -206,7 +206,7 @@ section.page .dvsub{text-align:center;width:100%;max-width:none;color:var(--mute
 .dvnone{color:var(--muted);font:300 14px var(--sans);margin-top:16px}
 .dvx{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--fg);font:300 24px/1 var(--sans);cursor:pointer;-webkit-appearance:none;appearance:none}
 .dvx:hover,.dvx:focus-visible{background:var(--fg);color:var(--bg)}
-@media (min-width:760px){.dvsheet{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.dvsheet-stage{min-height:100%}}
+@media (min-width:760px){.dvsheet:not(.nopic){grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.dvsheet.nopic{width:min(520px,100%)}.dvsheet-stage{min-height:100%}}
 .dvimg{display:block;max-width:82%;max-height:100%;object-fit:contain;border-radius:14px;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45));transition:transform .6s cubic-bezier(.16,1,.3,1)}
 .dvsheet-stage .dvimg{max-width:100%;max-height:min(46svh,360px)}
 .dvc-btn:hover .dvimg{transform:translateY(-6px) scale(1.03)}
@@ -950,7 +950,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     function card(d,i){
       var k=kind(d.type),img=d.image?(d.me?d.image:media(d.image)):'';
       var badge=d.me?'<span class="dvbadge"><i></i>You are on this</span>':d.demo?'<span class="dvbadge ph"><i></i>Placeholder</span>':d.current?'<span class="dvbadge"><i></i>Currently using</span>':'';
-      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet"><div class="dvc-stage">'+shape(k,img)+'</div><div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
+      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet">'+(d.me?'':'<div class="dvc-stage">'+shape(k,img)+'</div>')+'<div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
     }
     function draw(){
       var ul=sec.querySelector('.dvgrid');if(!ul)return;
@@ -976,7 +976,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
             if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
         });
       }
-      ov.innerHTML='<div class="dvsheet" role="dialog" aria-modal="true" aria-labelledby="dvt" tabindex="-1"><button type="button" class="dvx" aria-label="Close spec sheet">×</button><div class="dvsheet-stage">'+shape(k,img)+'</div><div class="dvsheet-body"><h3 id="dvt">'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'
+      ov.innerHTML='<div class="dvsheet'+(d.me?' nopic':'')+'" role="dialog" aria-modal="true" aria-labelledby="dvt" tabindex="-1"><button type="button" class="dvx" aria-label="Close spec sheet">×</button>'+(d.me?'':'<div class="dvsheet-stage">'+shape(k,img)+'</div>')+'<div class="dvsheet-body"><h3 id="dvt">'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'
         +(sp.length?'<dl class="dvspecs">'+sp.map(function(r,j){return '<dt style="--i:'+j+'">'+esc(r[0])+'</dt><dd style="--i:'+j+'">'+esc(r[1])+'</dd>'}).join('')+'</dl>':'<p class="dvnone">No specs added yet.</p>')+'</div></div>';
       ov.hidden=false;document.body.style.overflow='hidden';
       ov.querySelector('.dvx').focus();
