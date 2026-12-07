@@ -209,6 +209,8 @@ section.page .dvsub{text-align:center;width:100%;max-width:none;color:var(--mute
 .dvnone{color:var(--muted);font:300 14px var(--sans);margin-top:16px}
 .dvx{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--fg);font:300 24px/1 var(--sans);cursor:pointer;-webkit-appearance:none;appearance:none}
 .dvx:hover,.dvx:focus-visible{background:var(--fg);color:var(--bg)}
+section.page .dv3d,.dvsheet .dv3d{display:block;width:100%;height:min(52svh,420px);border:0;border-radius:18px;background:transparent;--poster-color:transparent}
+.dv3dhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:var(--muted);font:300 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
 @media (min-width:760px){.dvsheet{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.dvsheet-stage{min-height:100%}}
 /* real device shapes, drawn in CSS. Everything is in em, so font-size scales the whole device. */
 .dv{--body:linear-gradient(145deg,#41454d,#17191d 55%,#262a30);position:relative;flex:none;font-size:12px;color:#fff}
@@ -984,6 +986,19 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
         default:return '<div class="dv dv-box" aria-hidden="true"><div class="dv-scr">'+scr+'</div></div>';
       }
     }
+    /* real 3D models: a Sketchfab link (embedded viewer, shows title and author credit) or a direct .glb/.gltf link (model-viewer) */
+    var mvLoaded=false;
+    function loadMV(){
+      if(mvLoaded)return;mvLoaded=true;
+      var sc=document.createElement('script');sc.type='module';sc.src='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';document.head.appendChild(sc);
+    }
+    function modelHtml(m,name){
+      m=String(m||'').trim();if(!m)return '';
+      var sk=m.match(/sketchfab\.com\/.*?([0-9a-f]{32})/i)||(/^[0-9a-f]{32}$/i.test(m)?[0,m]:null);
+      if(sk)return '<iframe class="dv3d" title="3D model of '+esc(name)+'" src="https://sketchfab.com/models/'+sk[1]+'/embed?autostart=1&amp;ui_theme=dark&amp;transparent=1&amp;ui_infos=1&amp;ui_watermark=0&amp;dnt=1" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="dv3dhint">Drag to rotate</span>';
+      if(/^https:\/\/\S+\.(glb|gltf)(\?\S*)?$/i.test(m)){loadMV();return '<model-viewer class="dv3d" src="'+esc(m)+'" alt="3D model of '+esc(name)+'" camera-controls auto-rotate auto-rotate-delay="1500" shadow-intensity="1" interaction-prompt="none" loading="lazy"></model-viewer><span class="dv3dhint">Drag to rotate</span>'}
+      return '';
+    }
     function specsOf(d){
       var s=d.specs,out=[];
       if(typeof s==='string'){try{s=JSON.parse(s)}catch(e){s=null}}
@@ -1027,7 +1042,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     function card(d,i){
       var k=kind(d.type),img=d.image?(d.me?d.image:media(d.image)):'';
       var badge=d.me?'<span class="dvbadge"><i></i>You are on this</span>':d.demo?'<span class="dvbadge ph"><i></i>Placeholder</span>':d.current?'<span class="dvbadge"><i></i>Currently using</span>':'';
-      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet"><div class="dvc-stage">'+shape(k,img)+'</div><div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
+      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet"><div class="dvc-stage">'+shape(k,img)+'</div><div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+(d.model&&modelHtml(d.model,d.name)?'<span class="dvtype">3D</span>':'')+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
     }
     function draw(){
       var ul=sec.querySelector('.dvgrid');if(!ul)return;
@@ -1053,7 +1068,7 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
             if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
         });
       }
-      ov.innerHTML='<div class="dvsheet" role="dialog" aria-modal="true" aria-labelledby="dvt" tabindex="-1"><button type="button" class="dvx" aria-label="Close spec sheet">×</button><div class="dvsheet-stage">'+shape(k,img)+'</div><div class="dvsheet-body"><h3 id="dvt">'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'
+      ov.innerHTML='<div class="dvsheet" role="dialog" aria-modal="true" aria-labelledby="dvt" tabindex="-1"><button type="button" class="dvx" aria-label="Close spec sheet">×</button><div class="dvsheet-stage">'+(modelHtml(d.model,d.name)||shape(k,img))+'</div><div class="dvsheet-body"><h3 id="dvt">'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'
         +(sp.length?'<dl class="dvspecs">'+sp.map(function(r,j){return '<dt style="--i:'+j+'">'+esc(r[0])+'</dt><dd style="--i:'+j+'">'+esc(r[1])+'</dd>'}).join('')+'</dl>':'<p class="dvnone">No specs added yet.</p>')+'</div></div>';
       ov.hidden=false;document.body.style.overflow='hidden';
       ov.querySelector('.dvx').focus();
