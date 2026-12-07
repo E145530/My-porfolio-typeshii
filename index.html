@@ -56,7 +56,7 @@ body.entered main{opacity:1;visibility:visible;transition:opacity 1.2s ease 1s}
 #home{min-height:100svh;display:flex;flex-direction:column;align-items:center;padding-bottom:12vh}
 #slot{width:var(--sw);height:var(--sw);margin-top:max(80px,calc(26.5svh - var(--sw) / 2));flex:none;pointer-events:none;transition:height .8s cubic-bezier(.77,0,.18,1),margin-top .8s cubic-bezier(.77,0,.18,1)}
 h1{font-weight:400;font-size:clamp(36px,9.5vw,64px);line-height:1.1;text-align:center;margin-top:calc(var(--sw) * -.08);padding:0 16px;opacity:0;transform:translateY(12px);transition:margin-top .8s cubic-bezier(.77,0,.18,1)}
-.hi{align-self:center;box-sizing:border-box;width:min(560px,100%);padding:0 24px;margin:28px auto 0;text-align:center;text-wrap:balance;font:300 clamp(20px,5vw,28px) var(--sans);opacity:0;transform:translateY(12px)}
+.hi{align-self:center;box-sizing:border-box;width:min(560px,100%);padding:0 24px;margin:20svh auto 0;text-align:center;text-wrap:balance;font:300 clamp(20px,5vw,28px) var(--sans);opacity:0;transform:translateY(12px)}
 body.entered h1{animation:rise 1s ease 1.6s forwards}
 body.entered .hi{animation:rise 1s ease 2s forwards}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -163,23 +163,6 @@ section.page[data-route=projects]{max-width:980px;padding-left:24px;padding-righ
 .pcard a:hover,.pcard a:focus-visible{background:var(--fg);color:var(--bg)}
 .pcards .pnone{grid-column:1/-1;text-align:center;color:var(--muted);font:300 14px var(--sans)}
 @media (prefers-reduced-motion:reduce){.pf-front,.pcard{transition-duration:.01s!important;transition-delay:0s!important}}
-@media (max-width:560px){section.page{padding-top:176px}}
-/* photography map */
-section.page[data-route=map]{max-width:980px;padding-left:20px;padding-right:20px;justify-content:flex-start;align-items:stretch;text-align:center}
-#gkmap{height:min(62svh,560px);min-height:320px;margin-top:18px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0b0b;box-shadow:0 16px 50px rgba(0,0,0,.45)}
-.mapnote{margin:12px 0 0;color:var(--muted);font:300 13px var(--sans)}
-.gkpin{width:18px;height:18px;border-radius:50%;background:var(--accent,#fff);border:3px solid #000;box-shadow:0 0 0 2px var(--accent,#fff),0 0 18px var(--accent,#fff)}
-#gkmap .leaflet-popup-content-wrapper{background:rgba(14,14,14,.96);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:16px}
-#gkmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
-#gkmap .leaflet-container{background:#0b0b0b}
-#gkmap .leaflet-popup-tip{background:rgba(14,14,14,.96)}
-#gkmap .leaflet-popup-content{margin:12px 14px;font:300 13px var(--sans);text-align:left}
-#gkmap .pp-t{font:400 16px var(--sans);margin:0 0 2px}
-#gkmap .pp-d{color:rgba(255,255,255,.65);margin:0 0 8px}
-#gkmap .pp-ph{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding-bottom:4px}
-#gkmap .pp-ph a{flex:none;display:block}
-#gkmap .pp-ph img{display:block;height:110px;width:auto;max-width:220px;object-fit:cover;border-radius:10px}
-#gkmap .leaflet-container a.leaflet-popup-close-button{color:#fff}
 .ph{margin-top:18px;color:var(--accent);font:400 11px var(--sans);letter-spacing:.2em;text-transform:uppercase}
 .sw{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 .sw button{min-height:44px;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:300 14px var(--sans);cursor:pointer;transition:border-color .25s,transform .3s cubic-bezier(.16,1,.3,1)}
@@ -371,9 +354,6 @@ html[data-theme=neon] #planet::after{background:#fff;box-shadow:-6px 0 0 #ff00c8
 #updates .more{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
 #updates .more[hidden]{display:none}
 #updates .more p{padding:0 6px}
-#updates .acts{display:flex;flex-wrap:wrap;gap:10px;padding:0 6px}
-#updates .act{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 18px;border-radius:99px;border:1px solid var(--accent);color:var(--fg);text-decoration:none;font:400 12px var(--sans);letter-spacing:.12em;text-transform:uppercase}
-#updates .act:hover,#updates .act:focus-visible{background:var(--fg);color:var(--bg)}
 #updates .more img,#updates .more video{width:100%;max-height:70svh;object-fit:contain;border-radius:12px}
 #updates .more video{min-height:180px}
 #updates li>.tune{margin:0 14px 14px}
@@ -791,48 +771,6 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     }
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
   })();
-
-  /* photography map */
-  (function(){
-    var sec=document.querySelector('section[data-route=map]'),map=null,pins=null,loading=false,pts=[];
-    sec.innerHTML='<h2>Photography Map</h2><div id="gkmap" role="region" aria-label="Map of photo locations"></div><p class="mapnote" id="mapnote">Loading the map…</p>';
-    var note=sec.querySelector('#mapnote');
-    function need(cb){
-      if(window.L)return cb();
-      var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(l);
-      var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';sc.onload=cb;sc.onerror=function(){note.textContent='The map could not load. Check your connection.'};document.head.appendChild(sc);
-    }
-    function popup(r){
-      var d=document.createElement('div'),t=document.createElement('p');t.className='pp-t';t.textContent=r.place;d.appendChild(t);
-      if(r.happened){var p=document.createElement('p');p.className='pp-d';p.textContent=new Date(r.happened+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});d.appendChild(p)}
-      if((r.photos||[]).length){var w=document.createElement('div');w.className='pp-ph';r.photos.forEach(function(ph){var a=document.createElement('a'),im=document.createElement('img');a.href=media(ph);a.target='_blank';a.rel='noopener noreferrer';im.src=media(ph);im.alt=r.place;im.loading='lazy';a.appendChild(im);w.appendChild(a)});d.appendChild(w)}
-      return d;
-    }
-    function build(){
-      if(map||!pins)return;
-      map=L.map('gkmap',{worldCopyJump:true,minZoom:2,zoomControl:true}).setView([20,10],2);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',maxZoom:19}).addTo(map);
-      pts=[];
-      pins.forEach(function(r){
-        if(typeof r.lat!=='number'||typeof r.lng!=='number')return;
-        L.marker([r.lat,r.lng],{icon:L.divIcon({className:'',html:'<div class="gkpin"></div>',iconSize:[18,18],iconAnchor:[9,9]}),title:r.place,keyboard:true}).addTo(map).bindPopup(popup(r),{maxWidth:280,minWidth:180});
-        pts.push([r.lat,r.lng]);
-      });
-      if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:12});
-      setTimeout(fit,120);
-      note.textContent=pts.length?pts.length+(pts.length>1?' places':' place')+' · tap a pin':'No pins yet. The first one is on its way.';
-    }
-    function load(){
-      if(pins||loading)return;
-      /* config.js is loaded after this script, so on a fresh page load wait for it */
-      if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',load,{once:true});return}
-      loading=true;
-      var C=window.GK_CONFIG||{};if(!C.url||!C.key){pins=[];return need(build)}
-      fetch(C.url.replace(/\/$/,'')+'/rest/v1/photo_pins?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){pins=Array.isArray(r)?r:[]},function(){pins=[]}).then(function(){need(build)});
-    }
-    function fit(){map.invalidateSize();if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:12})}
-    window.GKmap=function(){load();if(map)setTimeout(fit,80)};
-  })();
   
   panel.innerHTML=R.filter(function(r){return !/^(music|socials|info|identity)$/.test(r[0])}).map(function(r,i){return '<a style="--i:'+i+'" href="'+href(r[0])+'">'+r[1]+'</a>'}).join('');
   var bar=document.querySelector('.bar');
@@ -841,7 +779,6 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
   function route(){
     var h=location.hash.replace(/^#\/?/,'')||'home';if(!T[h])h='home';var pn=/^(info|socials|identity)$/.test(h)?h:null;if(pn)h='home';
     B.dataset.route=h;
-    if(h==='map'&&window.GKmap)window.GKmap();
     document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.dataset.route===h)});
     document.querySelectorAll('.bar a').forEach(function(a){if(a.dataset.r===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
     var cur=bar.querySelector('a[aria-current]');if(cur&&bar.scrollTo)bar.scrollTo({left:Math.max(0,cur.offsetLeft-70),behavior:'smooth'});
@@ -1383,12 +1320,6 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
       var hidden=extra-(thumb.children.length?1:0);
       if(thumb.children.length){thumb.classList.add('tap');if(hidden)thumb.appendChild(el('span','count','+'+hidden));thumb.onclick=function(){head.click()}}
       more.appendChild(el('p','',u.body));
-      if((u.link&&/^https?:\/\//i.test(u.link))||u.file){
-        var act=el('div','acts');
-        if(u.link&&/^https?:\/\//i.test(u.link)){var la=el('a','act',(u.link_label||'Open link')+' \u2197');la.href=u.link;la.target='_blank';la.rel='noopener noreferrer';act.appendChild(la)}
-        if(u.file){var fa=el('a','act','Download '+(u.file_name||'file'));fa.href=url(u.file)+'?download='+encodeURIComponent(u.file_name||'file');fa.rel='noopener';fa.setAttribute('download',u.file_name||'');act.appendChild(fa)}
-        more.appendChild(act);
-      }
       photos.forEach(function(p){more.appendChild(photo(p))});
       videos.forEach(function(p){more.appendChild(video(p,true))});
       li.append(head,thumb,more);
