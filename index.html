@@ -149,7 +149,7 @@ section.page[data-route=projects]{max-width:980px;padding-left:24px;padding-righ
 .pf[aria-expanded=true] .pf-front{transform:rotateX(-58deg)}
 .pf:focus-visible .pf-front{outline:2px solid var(--accent);outline-offset:3px}
 .pf-hint{display:block;color:var(--muted);font:300 12px var(--sans);letter-spacing:.14em;margin-bottom:10px}
-.pcards{list-style:none;margin:10px 0 0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;text-align:left}
+.pcards{list-style:none;margin:10px 0 0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;text-align:left}
 .pcard{border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(-70px) scale(.85) rotate(var(--r,0deg));transition:opacity .45s ease,transform .8s cubic-bezier(.16,1,.3,1);transition-delay:0s}
 .pcards.open .pcard{opacity:1;pointer-events:auto;transform:none;transition-delay:calc(var(--i,0)*90ms + 120ms)}
 .pcard .pc-img{aspect-ratio:16/10;background:linear-gradient(135deg,var(--accent),#333);display:flex;align-items:center;justify-content:center;font:300 44px var(--sans);color:var(--bg);overflow:hidden}
@@ -188,6 +188,12 @@ section.page .dvsub{text-align:center;width:100%;max-width:none;color:var(--mute
 .dvbadge.ph i{display:none}
 @keyframes dvPulse{50%{opacity:.35;transform:scale(.7)}}
 .dvmore{color:var(--muted);font:300 12px var(--sans);letter-spacing:.1em}
+.dvq{display:flex;flex-direction:column;margin-top:4px;border-top:1px solid var(--line)}
+.dvq-r{display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.dvq-r:last-child{border-bottom:0}
+.dvq-r b{flex:none;color:var(--muted);font:300 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.dvq-r span{min-width:0;text-align:right;overflow-wrap:anywhere;font:400 13px/1.35 var(--sans)}
+.dvq-r span i{display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:50%;border:1px solid var(--line);vertical-align:-1px}
 .dvgrid .pnone{grid-column:1/-1;text-align:center;color:var(--muted);font:300 14px var(--sans)}
 /* spec sheet */
 .dvov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:dvFade .35s ease both}
@@ -915,7 +921,7 @@ body.feed-open #friends,#home.pane #friends{display:none}
     var LABEL={phone:'Phone',tablet:'Tablet',laptop:'Laptop',desktop:'Desktop',camera:'Camera',watch:'Watch',headphones:'Headphones',earbuds:'Earbuds',controller:'Controller',other:'Device'};
     /* shown only while the devices table is empty, clearly marked so nothing looks broken */
     var DEMO=[
-      {name:'Your phone goes here',type:'phone',specs:{Chipset:'Edit me in admin',RAM:'—',Storage:'—',Display:'—',Battery:'—',Cameras:'—',OS:'—'}},
+      {name:'Your phone goes here',type:'phone',specs:{Chipset:'Edit me in admin',RAM:'—',Storage:'—',Cameras:'—',Battery:'—',Color:'—',Display:'—',OS:'—'}},
       {name:'Your laptop goes here',type:'laptop',specs:{CPU:'Edit me in admin',RAM:'—',Storage:'—',Display:'—',OS:'—'}},
       {name:'Your tablet goes here',type:'tablet',specs:{Chip:'Edit me in admin',Storage:'—',Display:'—'}},
       {name:'Your camera goes here',type:'camera',specs:{Sensor:'Edit me in admin',Lens:'—'}}
@@ -940,6 +946,30 @@ body.feed-open #friends,#home.pane #friends{display:none}
       if(Array.isArray(s)){s.forEach(function(x){if(x&&x.key!=null)out.push([x.key,x.value]);else if(x&&x.k!=null)out.push([x.k,x.v])})}
       else if(s&&typeof s==='object'){Object.keys(s).forEach(function(k){out.push([k,s[k]])})}
       return out.filter(function(r){return r[1]!==''&&r[1]!=null});
+    }
+    /* the key specs shown on the card itself, matched loosely so "Chip", "Memory" or "Colour" still land in the right row */
+    var KEY=[
+      ['Chipset',/^(chipset|chip|soc|processor|cpu)$/i],
+      ['RAM',/^(ram|memory)$/i],
+      ['Storage',/^(storage|rom|internal storage)$/i],
+      ['Cameras',/^(cameras?|rear cameras?|main camera)$/i],
+      ['Battery',/^battery/i],
+      ['Color',/^(colou?rs?)$/i]
+    ];
+    function keyRows(d){
+      var sp=specsOf(d),out=[],used={};
+      if(d.me)return {rows:out,rest:sp.length};
+      KEY.forEach(function(k){
+        for(var i=0;i<sp.length;i++){
+          if(!used[i]&&k[1].test(String(sp[i][0]).trim())){used[i]=1;out.push([k[0],sp[i][1]]);break}
+        }
+      });
+      return {rows:out,rest:sp.length-out.length};
+    }
+    function swatch(v){
+      v=String(v||'').trim();
+      try{if(window.CSS&&CSS.supports&&CSS.supports('color',v))return '<i style="background:'+esc(v)+'"></i>'}catch(e){}
+      return '';
     }
     /* the device the visitor is on right now, read from the browser */
     function detectMe(){
@@ -974,10 +1004,18 @@ body.feed-open #friends,#home.pane #friends{display:none}
       }
       return o;
     }
+    function quick(d){
+      var q=keyRows(d),h='';
+      if(q.rows.length)h+='<span class="dvq">'+q.rows.map(function(r){return '<span class="dvq-r"><b>'+esc(r[0])+'</b><span>'+(r[0]==='Color'?swatch(r[1]):'')+esc(r[1])+'</span></span>'}).join('')+'</span>';
+      var n=q.rest;
+      if(n>0)h+='<span class="dvmore">'+(q.rows.length?'+ '+n+' more spec'+(n>1?'s':''):n+' spec'+(n>1?'s':''))+' ›</span>';
+      else if(!q.rows.length)h+='<span class="dvmore">Tap for details ›</span>';
+      return h;
+    }
     function card(d,i){
       var k=kind(d.type),img=d.image?(d.me?d.image:media(d.image)):'';
       var badge=d.me?'<span class="dvbadge"><i></i>You are on this</span>':d.demo?'<span class="dvbadge ph"><i></i>Placeholder</span>':d.current?'<span class="dvbadge"><i></i>Currently using</span>':'';
-      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet">'+(d.me?'':'<div class="dvc-stage">'+shape(k,img)+'</div>')+'<div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
+      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet">'+(d.me?'':'<div class="dvc-stage">'+shape(k,img)+'</div>')+'<div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'+quick(d)+'</div></button></li>';
     }
     function draw(){
       var ul=sec.querySelector('.dvgrid');if(!ul)return;
@@ -1008,7 +1046,7 @@ body.feed-open #friends,#home.pane #friends{display:none}
       ov.hidden=false;document.body.style.overflow='hidden';
       ov.querySelector('.dvx').focus();
     }
-    sec.innerHTML='<h2>Current Devices</h2><p class="dvsub">What I actually use right now. Tap one for the spec sheet.</p><ul class="dvgrid" id="dvgrid"></ul>';
+    sec.innerHTML='<h2>Current Devices</h2><p class="dvsub">What I actually use right now. Tap one for the full spec sheet.</p><ul class="dvgrid" id="dvgrid"></ul>';
     var grid=sec.querySelector('.dvgrid');
     grid.addEventListener('click',function(e){var b=e.target.closest('.dvc-btn');if(b)open(+b.dataset.i,b)});
     if(!NO_MOTION){
