@@ -53,7 +53,9 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
 .gk-sig video{position:absolute;inset:0;width:100%;height:100%;filter:url(#gkKey);display:block;pointer-events:none;background:transparent;opacity:0}
 .gk-sig video.on{opacity:1}
 .gk-sig.gone{display:none}
-.gk-sig.glitch{animation:gkGlitch 1.4s linear forwards}
+.gk-sig.glitch{animation:gkGlitch .8s linear forwards}
+.gk-sig canvas{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.gk-sig.cv canvas{display:block}.gk-sig.cv video{opacity:0!important}
 @keyframes gkGlitch{
 0%{opacity:1;transform:none;filter:none;clip-path:inset(0)}
 8%{transform:translate(-8px,0) skewX(10deg);filter:drop-shadow(7px 0 #0ff) drop-shadow(-7px 0 #f0f);clip-path:inset(12% 0 55% 0)}
@@ -83,6 +85,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
 <div id="gk" role="dialog" aria-modal="true" aria-labelledby="gk-q">
   <div class="gk-sig" id="gksig" aria-hidden="true">
     <video id="gkloop" muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" src="intro-loop.mp4"></video>
+    <canvas id="gkcv" width="480" height="480"></canvas>
     <video id="gkdraw" muted playsinline disablepictureinpicture disableremoteplayback preload="auto" src="intro-draw.mp4"></video>
   </div>
   <div class="gk-dlg" id="gkdlg" hidden>
@@ -1025,18 +1028,73 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var q=loop.play();if(q&&q.catch)q.catch(function(){});
     setTimeout(glitch,3000);
   }
+  var cv=document.getElementById('gkcv'),reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function finish(){
+    if(finish.done)return;finish.done=true;
+    sig.classList.add('gone');try{loop.pause();draw.pause()}catch(e){}
+    dlg.hidden=false;dlg.offsetWidth;dlg.classList.add('in');
+    setTimeout(function(){try{no.focus({preventScroll:true})}catch(e){}},300);
+  }
+  function css(){sig.addEventListener('animationend',finish,{once:true});sig.classList.add('glitch');setTimeout(finish,1100)}
+  function rnd(a,b){return a+Math.random()*(b-a)}
+  /* real glitch: key the live video frame onto a canvas, then tear it into slices with RGB channel splits */
+  function canvasGlitch(){
+    var W=cv.width,H=cv.height,ctx=cv.getContext('2d'),src=loop.readyState>=2&&looping?loop:(draw.readyState>=2?draw:null);
+    if(!src)return false;
+    var base=document.createElement('canvas');base.width=W;base.height=H;var bx=base.getContext('2d',{willReadFrequently:true});
+    var cy=document.createElement('canvas');cy.width=W;cy.height=H;var cyx=cy.getContext('2d');
+    var mg=document.createElement('canvas');mg.width=W;mg.height=H;var mgx=mg.getContext('2d');
+    function key(){
+      bx.clearRect(0,0,W,H);bx.drawImage(src,0,0,W,H);
+      var d=bx.getImageData(0,0,W,H),a=d.data;
+      for(var i=0;i<a.length;i+=4){var l=a[i]*.299+a[i+1]*.587+a[i+2]*.114;a[i]=a[i+1]=a[i+2]=255;a[i+3]=l}
+      bx.putImageData(d,0,0);
+      cyx.globalCompositeOperation='copy';cyx.drawImage(base,0,0);cyx.globalCompositeOperation='source-in';cyx.fillStyle='#00f0ff';cyx.fillRect(0,0,W,H);
+      mgx.globalCompositeOperation='copy';mgx.drawImage(base,0,0);mgx.globalCompositeOperation='source-in';mgx.fillStyle='#ff2bd6';mgx.fillRect(0,0,W,H);
+    }
+    try{key()}catch(e){return false}
+    var DUR=800,t0=performance.now(),bands=[],nextB=0,skip=false;
+    function plan(k){
+      bands=[];var y=0,n=Math.round(rnd(5,12));
+      while(y<H){var h=Math.round(rnd(8,H/n*1.6));var big=Math.random()<.45;bands.push({y:y,h:Math.min(h,H-y),dx:big?rnd(-70,70)*k:rnd(-8,8)*k,rg:rnd(4,16)*k});y+=h}
+      skip=Math.random()<.12*k;
+    }
+    function frame(now){
+      var t=(now-t0)/DUR;
+      if(t>=1){ctx.clearRect(0,0,W,H);return finish()}
+      try{key()}catch(e){return finish()}
+      var k=t<.7?.5+t*.9:1.3;
+      if(now>=nextB){plan(k);nextB=now+rnd(30,70)}
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,W,H);ctx.globalAlpha=1;
+      var collapse=t>.82?(t-.82)/.18:0;
+      if(collapse>0){ctx.translate(0,H/2);ctx.scale(1+collapse*.15,Math.max(.012,1-Math.pow(collapse,.5)));ctx.translate(0,-H/2)}
+      if(!skip||collapse>0){
+        for(var i=0;i<bands.length;i++){
+          var b=bands[i],hy=Math.random()<.05?rnd(-4,4):0;
+          ctx.globalCompositeOperation='lighter';
+          ctx.globalAlpha=.9;ctx.drawImage(mg,0,b.y,W,b.h,b.dx+b.rg,b.y+hy,W,b.h);
+          ctx.drawImage(cy,0,b.y,W,b.h,b.dx-b.rg,b.y+hy,W,b.h);
+          ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+          ctx.drawImage(base,0,b.y,W,b.h,b.dx,b.y+hy,W,b.h);
+        }
+        /* stray bright blocks, like corrupted macroblocks */
+        if(Math.random()<.5){ctx.globalCompositeOperation='lighter';ctx.fillStyle=Math.random()<.5?'rgba(0,240,255,.55)':'rgba(255,43,214,.55)';
+          var bw=rnd(30,140),bh=rnd(3,12);ctx.fillRect(rnd(0,W-bw),rnd(0,H),bw,bh)}
+      }
+      /* scanlines + flicker */
+      ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,.35)';
+      for(var y=0;y<H;y+=3)ctx.fillRect(0,y,W,1);
+      if(Math.random()<.25){ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,'+rnd(.3,.7)+')';ctx.fillRect(0,0,W,H)}
+      ctx.globalCompositeOperation='source-over';
+      requestAnimationFrame(frame);
+    }
+    sig.classList.add('cv');requestAnimationFrame(frame);
+    return true;
+  }
   function glitch(){
     if(glitched)return;glitched=true;
-    var done=false;
-    function finish(){
-      if(done)return;done=true;
-      sig.classList.add('gone');try{loop.pause();draw.pause()}catch(e){}
-      dlg.hidden=false;dlg.offsetWidth;dlg.classList.add('in');
-      setTimeout(function(){try{no.focus({preventScroll:true})}catch(e){}},300);
-    }
-    sig.addEventListener('animationend',finish,{once:true});
-    sig.classList.add('glitch');
-    setTimeout(finish,1700);
+    if(reduce){css();return}
+    try{if(!canvasGlitch())css()}catch(e){css()}
   }
   draw.addEventListener('playing',function(){draw.classList.add('on')},{once:true});
   draw.addEventListener('ended',showLoop);
