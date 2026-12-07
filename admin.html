@@ -70,7 +70,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -189,6 +189,21 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="pjlist"></ul>
     </div>
+    <div id="tab-dev" hidden>
+    <h2>Devices</h2>
+    <form id="dvform">
+      <label>Name<input name="dname" maxlength="80" required placeholder="Galaxy S23"></label>
+      <label>Type (decides the shape that is drawn)<select name="dtype"><option value="phone">Phone</option><option value="laptop">Laptop</option><option value="tablet">Tablet</option><option value="desktop">Desktop / monitor</option><option value="camera">Camera</option><option value="watch">Watch</option><option value="headphones">Headphones</option><option value="earbuds">Earbuds</option><option value="controller">Controller / console</option><option value="other">Other</option></select></label>
+      <label class="chk"><input name="dcur" type="checkbox" checked> Currently using</label>
+      <label>Specs, one per line as Name: value<textarea name="dspecs" rows="8" maxlength="2000" placeholder="Chipset: Snapdragon 8 Gen 2&#10;RAM: 8 GB&#10;Storage: 256 GB&#10;Display: 6.1 in AMOLED&#10;Battery: 3900 mAh&#10;Cameras: 50 MP main&#10;OS: Android 14"></textarea></label>
+      <label>Picture shown on the screen (optional, a screenshot or wallpaper)<input name="dimg" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" id="dvhave"></div>
+      <label>Order (1 shows first)<input name="dsort" type="number" min="0" max="999" value="1"></label>
+      <button class="main" id="dvsave">Add device</button>
+      <button type="button" id="dvcancel" hidden>Cancel</button>
+    </form>
+    <ul id="dvlist"></ul>
+    </div>
     <div id="tab-map" hidden>
     <h2>Photography map</h2>
     <form id="mpform">
@@ -261,7 +276,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await mpLoad();mpReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await dvLoad();dvReset();await mpLoad();mpReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -719,6 +734,56 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     });
   }
 
+  /* ---------- devices ---------- */
+  var dvRows=[],dvEd=null,dvOld=null,dvf=$('dvform');
+  function dvSpecsText(sp){return sp&&typeof sp==='object'&&!Array.isArray(sp)?Object.keys(sp).map(function(k){return k+': '+sp[k]}).join('\n'):''}
+  function dvHave(u){
+    var box=$('dvhave');box.textContent='';if(!u||!u.image)return;
+    var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement('img');
+    m.src=pub(u.image);m.alt='';l.appendChild(m);c.type='checkbox';c.value=u.image;s.append(c,' Remove picture');l.appendChild(s);box.appendChild(l);
+  }
+  function dvReset(){
+    dvEd=null;dvOld=null;dvf.reset();dvHave(null);dvf.elements.dsort.value=dvRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('dvsave').textContent='Add device';$('dvcancel').hidden=true;
+  }
+  $('dvcancel').onclick=dvReset;
+  run(dvf,async function(){
+    var specs={};
+    dvf.elements.dspecs.value.split('\n').forEach(function(line){var i=line.indexOf(':');if(i<1)return;var k=line.slice(0,i).trim(),v=line.slice(i+1).trim();if(k&&v)specs[k]=v});
+    var row={name:dvf.elements.dname.value.trim(),type:dvf.elements.dtype.value,current:dvf.elements.dcur.checked,specs:specs,sort:parseInt(dvf.elements.dsort.value,10)||0};
+    var nw=dvf.elements.dimg.files[0],rm=!!dvf.querySelector('#dvhave input:checked'),old=dvOld&&dvOld.image||null,keep=rm?null:old,added=[],replaced=[];
+    if(nw&&(!/^image\//.test(nw.type)||nw.size>8388608))throw new Error('The picture must be an image up to 8 MB.');
+    if(rm&&old)replaced.push(old);
+    try{
+      if(nw){
+        var path=crypto.randomUUID()+'.'+(nw.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+        say('Uploading picture...');ok(await db.storage.from(BUCKET).upload(path,nw,{contentType:nw.type}));added.push(path);
+        if(keep)replaced.push(keep);keep=path;
+      }
+      row.image=keep;
+      var t=db.from('devices');
+      var saved=ok(await (dvEd?t.update(row).eq('id',dvEd):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop(added);throw x}
+    await drop(replaced);
+    say('Saved. It is now on the Devices shelf.');await dvLoad();dvReset();
+  });
+  async function dvLoad(){
+    dvRows=ok(await db.from('devices').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('dvlist');list.textContent='';
+    if(!dvRows.length)list.appendChild(el('small','No devices yet.'));
+    dvRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){dvReset();dvOld=u;dvEd=u.id;dvHave(u);dvf.elements.dname.value=u.name;dvf.elements.dtype.value=u.type||'other';dvf.elements.dcur.checked=!!u.current;dvf.elements.dspecs.value=dvSpecsText(u.specs);dvf.elements.dsort.value=u.sort;$('dvsave').textContent='Save changes';$('dvcancel').hidden=false;dvf.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.name+'"?'))return;
+        try{var gone=ok(await db.from('devices').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.image]);if(dvEd===u.id)dvReset();say('Deleted.');await dvLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+' · '+(u.type||'other')+(u.current?' · currently using':'')+(u.image?' · screen picture':'')),el('strong',u.name),el('p',Object.keys(u.specs||{}).length+' specs'),row);list.appendChild(li);
+    });
+  }
+
   /* ---------- photography map ---------- */
   var mpRows=[],mpEd=null,mpOld=null,mf=$('mpform'),mpMap=null,mpMark=null,mpPos=null;
   function mpSet(lat,lng,zoom){
@@ -804,10 +869,10 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','info','proj','map'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
+      ['updates','ids','music','soc','info','proj','map','dev'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('mplist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});

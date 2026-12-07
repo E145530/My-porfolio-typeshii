@@ -164,6 +164,116 @@ section.page[data-route=projects]{max-width:980px;padding-left:24px;padding-righ
 .pcards .pnone{grid-column:1/-1;text-align:center;color:var(--muted);font:300 14px var(--sans)}
 @media (prefers-reduced-motion:reduce){.pf-front,.pcard{transition-duration:.01s!important;transition-delay:0s!important}}
 @media (max-width:560px){section.page{padding-top:176px}}
+/* devices shelf */
+section.page[data-route=devices]{max-width:1040px;padding-left:24px;padding-right:24px;justify-content:flex-start;align-items:stretch;text-align:center}
+section.page .dvsub{text-align:center;width:100%;max-width:none;color:var(--muted);font:300 14px var(--sans);margin:6px 0 0}
+.dvgrid{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;text-align:left}
+.dvc{animation:dvIn .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes dvIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+.dvc-btn{position:relative;display:flex;flex-direction:column;width:100%;height:100%;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--fg);font:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .6s cubic-bezier(.16,1,.3,1),border-color .3s,box-shadow .3s}
+.dvc-btn.tilt{transition:transform .08s linear,border-color .3s}
+.dvc-btn:hover,.dvc-btn:focus-visible{border-color:var(--accent);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.dvc-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.dvc-btn::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(240px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.16),transparent 62%)}
+.dvc-btn:hover::after{opacity:1}
+.dvc-stage{position:relative;height:236px;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 55% at 50% 62%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 72%)}
+.dvc-stage::before{content:"";position:absolute;bottom:20px;left:22%;right:22%;height:14px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%);filter:blur(4px)}
+.dvc-stage .dv{transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.dvc-btn:hover .dv{transform:translateY(-6px) scale(1.03)}
+.dvc-info{padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.dvc-info h3{margin:0;font:400 18px var(--sans)}
+.dvrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dvtype{padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);font:300 11px var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.dvbadge{display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:99px;border:1px solid var(--accent);font:400 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase}
+.dvbadge i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:dvPulse 2s ease-in-out infinite}
+.dvbadge.ph{border-style:dashed;border-color:var(--line);color:var(--muted)}
+.dvbadge.ph i{display:none}
+@keyframes dvPulse{50%{opacity:.35;transform:scale(.7)}}
+.dvmore{color:var(--muted);font:300 12px var(--sans);letter-spacing:.1em}
+.dvgrid .pnone{grid-column:1/-1;text-align:center;color:var(--muted);font:300 14px var(--sans)}
+/* spec sheet */
+.dvov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:dvFade .35s ease both}
+.dvov[hidden]{display:none}
+@keyframes dvFade{from{opacity:0}}
+.dvsheet{position:relative;width:min(860px,100%);max-height:min(88svh,780px);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:0 30px 90px rgba(0,0,0,.6);text-align:left;color:var(--fg);animation:dvUp .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes dvUp{from{opacity:0;transform:translateY(30px) scale(.96)}}
+.dvsheet-stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:260px;padding:34px 20px;background:radial-gradient(70% 60% at 50% 55%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 74%)}
+.dvsheet-stage .dv{font-size:clamp(11px,3.4vw,17px)}
+.dvsheet-body{padding:22px 24px 28px}
+.dvsheet-body h3{margin:0 0 10px;font:400 clamp(22px,5vw,30px) var(--sans)}
+.dvspecs{display:grid;grid-template-columns:minmax(90px,.8fr) 2fr;margin:18px 0 0;border-top:1px solid var(--line)}
+.dvspecs dt,.dvspecs dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.dvspecs dt{color:var(--muted);font:300 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;padding-top:13px;padding-right:10px}
+.dvspecs dd{font:400 14px/1.45 var(--sans);overflow-wrap:anywhere}
+.dvspecs dt,.dvspecs dd{animation:dvIn .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*40ms + 200ms)}
+.dvnone{color:var(--muted);font:300 14px var(--sans);margin-top:16px}
+.dvx{position:absolute;top:12px;right:12px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--fg);font:300 24px/1 var(--sans);cursor:pointer;-webkit-appearance:none;appearance:none}
+.dvx:hover,.dvx:focus-visible{background:var(--fg);color:var(--bg)}
+@media (min-width:760px){.dvsheet{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}.dvsheet-stage{min-height:100%}}
+/* real device shapes, drawn in CSS. Everything is in em, so font-size scales the whole device. */
+.dv{--body:linear-gradient(145deg,#41454d,#17191d 55%,#262a30);position:relative;flex:none;font-size:12px;color:#fff}
+.dv-scr{position:relative;overflow:hidden;background:#05070a}
+.dv-scr img{display:block;width:100%;height:100%;object-fit:cover}
+.dv-scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.16),transparent 38%)}
+.dv-wp{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding-top:2.4em;background:radial-gradient(90% 60% at 30% 18%,color-mix(in srgb,var(--accent) 75%,#000),transparent 72%),linear-gradient(160deg,#0c1424,#02030a)}
+.dv-wp b{font:300 2.3em var(--sans);letter-spacing:.02em}
+/* phone */
+.dv-phone{width:8em;height:17em;padding:.38em;border-radius:1.75em;background:var(--body);box-shadow:inset 0 0 0 .12em rgba(255,255,255,.2),0 1.2em 2.4em rgba(0,0,0,.5)}
+.dv-phone .dv-scr{height:100%;border-radius:1.38em}
+.dv-isl{position:absolute;z-index:2;top:.72em;left:50%;translate:-50% 0;width:2.4em;height:.7em;border-radius:1em;background:#000}
+.dv-k{position:absolute;background:#6a6e76;border-radius:.1em}
+.dv-k.a{right:-.13em;top:4.6em;width:.14em;height:2.4em}
+.dv-k.b{left:-.13em;top:3.6em;width:.14em;height:1.3em;box-shadow:0 1.8em 0 #6a6e76}
+.dv-k.c{left:-.13em;top:2.3em;width:.14em;height:.7em}
+/* laptop */
+.dv-laptop{width:17.4em}
+.dv-lid{position:relative;margin:0 auto;width:14.8em;height:9.3em;padding:.42em .42em .52em;border-radius:.85em .85em .2em .2em;background:var(--body);box-shadow:inset 0 0 0 .1em rgba(255,255,255,.17)}
+.dv-lid .dv-scr{height:100%;border-radius:.38em}
+.dv-notch{position:absolute;z-index:2;top:.42em;left:50%;translate:-50% 0;width:2.1em;height:.5em;border-radius:0 0 .4em .4em;background:#000}
+.dv-base{position:relative;width:100%;height:.78em;border-radius:.1em .1em 1.2em 1.2em/.1em .1em .8em .8em;background:linear-gradient(#d3d6dc,#9a9da5 55%,#62656c);box-shadow:0 .9em 1.7em rgba(0,0,0,.45)}
+.dv-base::before{content:"";position:absolute;top:0;left:50%;translate:-50% 0;width:3.3em;height:.3em;border-radius:0 0 .55em .55em;background:rgba(0,0,0,.3)}
+/* tablet (landscape) */
+.dv-tablet{width:16em;height:11.7em;padding:.6em;border-radius:1.25em;background:var(--body);box-shadow:inset 0 0 0 .12em rgba(255,255,255,.18),0 1.2em 2.4em rgba(0,0,0,.5)}
+.dv-tablet .dv-scr{height:100%;border-radius:.72em}
+.dv-cam{position:absolute;top:.22em;left:50%;translate:-50% 0;width:.24em;height:.24em;border-radius:50%;background:#000;box-shadow:0 0 0 .06em #3a3d44}
+/* desktop monitor */
+.dv-desktop{width:17em;display:flex;flex-direction:column;align-items:center}
+.dv-desktop .dv-lid{width:17em;height:10.2em;padding:.4em;border-radius:.7em;background:linear-gradient(145deg,#2a2d33,#0c0d10)}
+.dv-neck{width:2.6em;height:2.3em;background:linear-gradient(90deg,#6b6e75,#c3c6cc,#6b6e75)}
+.dv-foot{width:7.4em;height:.55em;border-radius:50%/100% 100% 30% 30%;background:linear-gradient(#c3c6cc,#6b6e75);box-shadow:0 .7em 1.2em rgba(0,0,0,.4)}
+/* camera (mirrorless, front) */
+.dv-camera{width:15em;height:10em}
+.dv-camera::before{content:"";position:absolute;left:0;right:0;top:1.5em;bottom:0;border-radius:1em;background:radial-gradient(rgba(255,255,255,.07) .08em,transparent .16em) 0 0/.45em .45em,linear-gradient(180deg,#2c2f35,#101114);box-shadow:inset 0 0 0 .1em rgba(255,255,255,.1),0 1em 2em rgba(0,0,0,.5)}
+.dv-hump{position:absolute;left:5.3em;top:0;width:5em;height:1.8em;border-radius:.6em .6em 0 0;background:linear-gradient(180deg,#3a3d44,#1b1d21)}
+.dv-btn{position:absolute;top:.95em;right:2.8em;width:1.2em;height:.55em;border-radius:.3em .3em 0 0;background:linear-gradient(#e6e8ec,#7c7f87)}
+.dv-dial{position:absolute;top:.85em;right:.9em;width:1.4em;height:.65em;border-radius:.2em .2em 0 0;background:repeating-linear-gradient(90deg,#aeb1b8 0 .1em,#2a2c31 .1em .22em)}
+.dv-grip{position:absolute;left:0;top:1.5em;bottom:0;width:3.3em;border-radius:1em 0 0 1em;background:radial-gradient(rgba(255,255,255,.06) .08em,transparent .16em) 0 0/.4em .4em,linear-gradient(90deg,#0a0b0d,#1d1f23)}
+.dv-led{position:absolute;left:1.3em;top:3em;width:.55em;height:.55em;border-radius:50%;background:radial-gradient(#ff6a5c,#6b0f08)}
+.dv-lens{position:absolute;left:50%;top:6em;translate:-50% -50%;width:7.2em;height:7.2em;border-radius:50%;background:radial-gradient(circle,#050505 0 52%,#2c2e34 53% 60%,#0b0c0e 61% 76%,#42454d 77% 81%,#111 82%);box-shadow:0 0 0 .24em #1a1b1e,0 .5em 1.1em rgba(0,0,0,.6)}
+.dv-lens::before{content:"";position:absolute;inset:.35em;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.07) 0 4deg,transparent 4deg 8deg)}
+.dv-glass{position:absolute;inset:1.5em;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.6) 0 4%,transparent 13%),radial-gradient(circle,color-mix(in srgb,var(--accent) 40%,#0a0e2a),#050814 68%)}
+.dv-glass img{width:100%;height:100%;object-fit:cover;opacity:.85;display:block}
+/* watch */
+.dv-watch{width:7.4em;height:15em}
+.dv-strap{position:absolute;left:50%;translate:-50% 0;width:5em;height:5.4em;background:linear-gradient(90deg,#14161a,#33363d 50%,#14161a)}
+.dv-strap.t{top:0;border-radius:1.2em 1.2em .3em .3em}
+.dv-strap.b{bottom:0;border-radius:.3em .3em 1.2em 1.2em;background:radial-gradient(circle at 50% .9em,rgba(0,0,0,.75) .15em,transparent .2em) 0 0/100% 1.1em repeat-y,linear-gradient(90deg,#14161a,#33363d 50%,#14161a)}
+.dv-face{position:absolute;z-index:1;left:50%;top:50%;translate:-50% -50%;width:6.6em;height:7.9em;padding:.4em;border-radius:2.1em;background:var(--body);box-shadow:inset 0 0 0 .1em rgba(255,255,255,.22),0 .6em 1.4em rgba(0,0,0,.5)}
+.dv-face .dv-scr{height:100%;border-radius:1.7em}
+.dv-face .dv-wp{padding-top:1.9em}
+.dv-crown{position:absolute;z-index:0;left:calc(50% + 3.2em);top:5.6em;width:.55em;height:1.7em;border-radius:.2em;background:linear-gradient(#b9bcc2,#5c5f66)}
+/* headphones + controller (svg) and earbuds */
+.dv-svg{display:block;overflow:visible;filter:drop-shadow(0 1em 1.2em rgba(0,0,0,.45))}
+.dv-headphones{width:14em}
+.dv-controller{width:16em}
+.dv-buds{width:9em;height:7em}
+.dv-case{position:relative;width:100%;height:100%;border-radius:2.7em 2.7em 2.3em 2.3em;background:linear-gradient(160deg,#f5f6f8,#bfc3ca);box-shadow:inset 0 -.4em .8em rgba(0,0,0,.18),0 1em 1.6em rgba(0,0,0,.45)}
+.dv-case::before{content:"";position:absolute;left:.15em;right:.15em;top:2.5em;height:.1em;background:rgba(0,0,0,.25)}
+.dv-case .dv-led2{position:absolute;left:50%;top:3.8em;translate:-50% 0;width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 .9em var(--accent)}
+/* anything else */
+.dv-box{width:12em;height:9em;padding:.5em;border-radius:1em;background:var(--body);box-shadow:inset 0 0 0 .1em rgba(255,255,255,.18),0 1em 2em rgba(0,0,0,.5)}
+.dv-box .dv-scr{height:100%;border-radius:.6em}
+@media (prefers-reduced-motion:reduce){.dvc,.dvsheet,.dvov,.dvspecs dt,.dvspecs dd,.dvbadge i{animation:none!important}.dvc-btn,.dvc-stage .dv{transition-duration:.01s!important}}
 /* photography map */
 section.page[data-route=map]{max-width:980px;padding-left:20px;padding-right:20px;justify-content:flex-start;align-items:stretch;text-align:center}
 #gkmap{height:min(62svh,560px);min-height:320px;margin-top:18px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:#0b0b0b;box-shadow:0 16px 50px rgba(0,0,0,.45)}
@@ -833,6 +943,141 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     function fit(){map.invalidateSize();if(pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:12})}
     window.GKmap=function(){load();if(map)setTimeout(fit,80)};
   })();
+  /* current devices shelf */
+  (function(){
+    var sec=document.querySelector('section[data-route=devices]'),rows=null,me=null,list=[],lastBtn=null,ov=null;
+    var NO_MOTION=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    var LABEL={phone:'Phone',tablet:'Tablet',laptop:'Laptop',desktop:'Desktop',camera:'Camera',watch:'Watch',headphones:'Headphones',earbuds:'Earbuds',controller:'Controller',other:'Device'};
+    /* shown only while the devices table is empty, clearly marked so nothing looks broken */
+    var DEMO=[
+      {name:'Your phone goes here',type:'phone',specs:{Chipset:'Edit me in admin',RAM:'—',Storage:'—',Display:'—',Battery:'—',Cameras:'—',OS:'—'}},
+      {name:'Your laptop goes here',type:'laptop',specs:{CPU:'Edit me in admin',RAM:'—',Storage:'—',Display:'—',OS:'—'}},
+      {name:'Your tablet goes here',type:'tablet',specs:{Chip:'Edit me in admin',Storage:'—',Display:'—'}},
+      {name:'Your camera goes here',type:'camera',specs:{Sensor:'Edit me in admin',Lens:'—'}}
+    ];
+    function kind(t){
+      t=String(t||'').toLowerCase();
+      if(/tablet|ipad/.test(t))return 'tablet';
+      if(/earbud|airpod|earphone|buds/.test(t))return 'earbuds';
+      if(/headphone|headset/.test(t))return 'headphones';
+      if(/phone|mobile|android/.test(t))return 'phone';
+      if(/laptop|notebook|macbook/.test(t))return 'laptop';
+      if(/desktop|monitor|computer|\bpc\b|imac/.test(t))return 'desktop';
+      if(/camera|dslr|mirrorless/.test(t))return 'camera';
+      if(/watch|wearable|band/.test(t))return 'watch';
+      if(/control|gamepad|console/.test(t))return 'controller';
+      return 'other';
+    }
+    function clock(){var d=new Date();return d.getHours()+':'+('0'+d.getMinutes()).slice(-2)}
+    function shape(k,img){
+      var scr=img?'<img src="'+esc(img)+'" alt="" loading="lazy" decoding="async">':'<span class="dv-wp"><b>'+clock()+'</b></span>';
+      switch(k){
+        case 'phone':return '<div class="dv dv-phone" aria-hidden="true"><i class="dv-k a"></i><i class="dv-k b"></i><i class="dv-k c"></i><div class="dv-scr">'+scr+'<em class="dv-isl"></em></div></div>';
+        case 'laptop':return '<div class="dv dv-laptop" aria-hidden="true"><div class="dv-lid"><div class="dv-scr">'+scr+'</div><em class="dv-notch"></em></div><div class="dv-base"></div></div>';
+        case 'tablet':return '<div class="dv dv-tablet" aria-hidden="true"><div class="dv-scr">'+scr+'</div><em class="dv-cam"></em></div>';
+        case 'desktop':return '<div class="dv dv-desktop" aria-hidden="true"><div class="dv-lid"><div class="dv-scr">'+scr+'</div></div><i class="dv-neck"></i><i class="dv-foot"></i></div>';
+        case 'camera':return '<div class="dv dv-camera" aria-hidden="true"><i class="dv-hump"></i><i class="dv-btn"></i><i class="dv-dial"></i><i class="dv-grip"></i><i class="dv-led"></i><div class="dv-lens"><div class="dv-glass">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy">':'')+'</div></div></div>';
+        case 'watch':return '<div class="dv dv-watch" aria-hidden="true"><i class="dv-strap t"></i><i class="dv-strap b"></i><i class="dv-crown"></i><div class="dv-face"><div class="dv-scr">'+scr+'</div></div></div>';
+        case 'earbuds':return '<div class="dv dv-buds" aria-hidden="true"><div class="dv-case"><i class="dv-led2"></i></div></div>';
+        case 'headphones':return '<div class="dv dv-headphones" aria-hidden="true"><svg class="dv-svg" viewBox="0 0 160 150"><defs><linearGradient id="dvh1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4e57"/><stop offset="1" stop-color="#15171b"/></linearGradient><linearGradient id="dvh2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3037"/><stop offset="1" stop-color="#0d0e11"/></linearGradient></defs><path d="M26 96C26 22 134 22 134 96" fill="none" stroke="url(#dvh1)" stroke-width="10" stroke-linecap="round"/><path d="M34 90C34 34 126 34 126 90" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="2"/><rect x="12" y="78" width="30" height="54" rx="14" fill="url(#dvh2)" stroke="rgba(255,255,255,.18)"/><rect x="118" y="78" width="30" height="54" rx="14" fill="url(#dvh2)" stroke="rgba(255,255,255,.18)"/><rect x="36" y="86" width="8" height="38" rx="4" fill="#0a0a0c"/><rect x="116" y="86" width="8" height="38" rx="4" fill="#0a0a0c"/><circle cx="27" cy="105" r="6" fill="var(--accent)" opacity=".8"/><circle cx="133" cy="105" r="6" fill="var(--accent)" opacity=".8"/></svg></div>';
+        case 'controller':return '<div class="dv dv-controller" aria-hidden="true"><svg class="dv-svg" viewBox="0 0 200 130"><defs><linearGradient id="dvc1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4f58"/><stop offset="1" stop-color="#16181c"/></linearGradient></defs><path d="M58 22H142C168 22 183 42 191 80C197 110 190 124 175 124C161 124 155 112 143 98H57C45 112 39 124 25 124C10 124 3 110 9 80C17 42 32 22 58 22Z" fill="url(#dvc1)" stroke="rgba(255,255,255,.2)"/><circle cx="62" cy="52" r="13" fill="#0b0c0e" stroke="#555" stroke-width="2"/><circle cx="62" cy="52" r="7" fill="#262930"/><circle cx="125" cy="80" r="13" fill="#0b0c0e" stroke="#555" stroke-width="2"/><circle cx="125" cy="80" r="7" fill="#262930"/><path d="M84 66h8v-8h8v8h8v8h-8v8h-8v-8h-8z" fill="#0b0c0e" stroke="#555"/><circle cx="150" cy="50" r="6" fill="var(--accent)"/><circle cx="165" cy="62" r="6" fill="#e8e8ea"/><circle cx="135" cy="62" r="6" fill="#e8e8ea"/><circle cx="150" cy="74" r="6" fill="#e8e8ea"/></svg></div>';
+        default:return '<div class="dv dv-box" aria-hidden="true"><div class="dv-scr">'+scr+'</div></div>';
+      }
+    }
+    function specsOf(d){
+      var s=d.specs,out=[];
+      if(typeof s==='string'){try{s=JSON.parse(s)}catch(e){s=null}}
+      if(Array.isArray(s)){s.forEach(function(x){if(x&&x.key!=null)out.push([x.key,x.value]);else if(x&&x.k!=null)out.push([x.k,x.v])})}
+      else if(s&&typeof s==='object'){Object.keys(s).forEach(function(k){out.push([k,s[k]])})}
+      return out.filter(function(r){return r[1]!==''&&r[1]!=null});
+    }
+    /* the device the visitor is on right now, read from the browser */
+    function detectMe(){
+      var ua=navigator.userAgent||'',uad=navigator.userAgentData,mt=navigator.maxTouchPoints||0;
+      var tab=/iPad|Tablet/i.test(ua)||(/Macintosh/.test(ua)&&mt>1)||(/Android/.test(ua)&&!/Mobile/.test(ua));
+      var phone=!tab&&(/Mobi|iPhone|Android/i.test(ua)||(uad&&uad.mobile));
+      var name='This device',os='';
+      if(/iPhone/.test(ua)){name='iPhone';os='iOS'}
+      else if(/iPad/.test(ua)||(/Macintosh/.test(ua)&&mt>1)){name='iPad';os='iPadOS'}
+      else if(/Android/.test(ua)){var m=ua.match(/Android[^;]*;\s*([^;)]+)/);name=m&&!/^(K|Mobile)$/.test(m[1].trim())?m[1].trim():(tab?'Android tablet':'Android phone');os='Android'}
+      else if(/Macintosh/.test(ua)){name='Mac';os='macOS'}
+      else if(/Windows/.test(ua)){name='Windows PC';os='Windows'}
+      else if(/CrOS/.test(ua)){name='Chromebook';os='ChromeOS'}
+      else if(/Linux/.test(ua)){name='Linux computer';os='Linux'}
+      var br=/Edg\//.test(ua)?'Edge':/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'';
+      var sw=screen.width,sh=screen.height,dpr=window.devicePixelRatio||1;
+      var o={me:true,name:name,type:tab?'tablet':phone?'phone':'laptop',specs:{}};
+      if(os)o.specs['Operating system']=os;
+      if(br)o.specs.Browser=br;
+      o.specs.Screen=Math.max(sw,sh)+' × '+Math.min(sw,sh)+' px'+(dpr!==1?' @ '+(Math.round(dpr*100)/100)+'x':'');
+      if(navigator.hardwareConcurrency)o.specs['CPU threads']=String(navigator.hardwareConcurrency);
+      if(navigator.deviceMemory)o.specs.Memory='about '+navigator.deviceMemory+(navigator.deviceMemory>=8?'+':'')+' GB';
+      o.specs.Touch=mt?mt+' touch point'+(mt>1?'s':''):'No touchscreen';
+      if(navigator.language)o.specs.Language=navigator.language;
+      if(uad&&uad.getHighEntropyValues){
+        uad.getHighEntropyValues(['model','platformVersion']).then(function(h){
+          var ch=false;
+          if(h.model){me.name=h.model;ch=true}
+          if(h.platformVersion&&os==='Windows'){var v=parseInt(h.platformVersion,10);me.specs['Operating system']=v>=13?'Windows 11':'Windows 10';ch=true}
+          if(ch&&rows!==null)draw();
+        },function(){});
+      }
+      return o;
+    }
+    function card(d,i){
+      var k=kind(d.type),img=d.image?(d.me?d.image:media(d.image)):'';
+      var badge=d.me?'<span class="dvbadge"><i></i>You are on this</span>':d.demo?'<span class="dvbadge ph"><i></i>Placeholder</span>':d.current?'<span class="dvbadge"><i></i>Currently using</span>':'';
+      return '<li class="dvc" style="--i:'+i+'"><button type="button" class="dvc-btn" data-i="'+i+'" aria-haspopup="dialog" aria-label="'+esc(d.name)+', '+esc(LABEL[k])+'. Open spec sheet"><div class="dvc-stage">'+shape(k,img)+'</div><div class="dvc-info"><h3>'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div><span class="dvmore">'+(specsOf(d).length?specsOf(d).length+(specsOf(d).length>1?' specs':' spec')+' ›':'Tap for details ›')+'</span></div></button></li>';
+    }
+    function draw(){
+      var ul=sec.querySelector('.dvgrid');if(!ul)return;
+      if(rows===null){ul.innerHTML='<li class="pnone">Loading…</li>';return}
+      var base=rows.length?rows:DEMO.map(function(d){d.demo=true;return d});
+      list=(me?[me]:[]).concat(base);
+      ul.innerHTML=list.map(card).join('');
+    }
+    function close(){
+      if(!ov)return;ov.hidden=true;document.body.style.overflow='';ov.innerHTML='';
+      if(lastBtn&&document.contains(lastBtn))lastBtn.focus();
+    }
+    function open(i,btn){
+      var d=list[i];if(!d)return;lastBtn=btn;
+      var k=kind(d.type),img=d.image?(d.me?d.image:media(d.image)):'',sp=specsOf(d);
+      var badge=d.me?'<span class="dvbadge"><i></i>You are on this</span>':d.demo?'<span class="dvbadge ph"><i></i>Placeholder</span>':d.current?'<span class="dvbadge"><i></i>Currently using</span>':'';
+      if(!ov){ov=document.createElement('div');ov.className='dvov';ov.hidden=true;document.body.appendChild(ov);
+        ov.addEventListener('click',function(e){if(e.target===ov||e.target.closest('.dvx'))close()});
+        document.addEventListener('keydown',function(e){
+          if(ov.hidden)return;
+          if(e.key==='Escape'){e.preventDefault();close();return}
+          if(e.key==='Tab'){var f=ov.querySelectorAll('button,a[href],[tabindex="0"]');if(!f.length)return;var a=f[0],z=f[f.length-1];
+            if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+        });
+      }
+      ov.innerHTML='<div class="dvsheet" role="dialog" aria-modal="true" aria-labelledby="dvt" tabindex="-1"><button type="button" class="dvx" aria-label="Close spec sheet">×</button><div class="dvsheet-stage">'+shape(k,img)+'</div><div class="dvsheet-body"><h3 id="dvt">'+esc(d.name)+'</h3><div class="dvrow"><span class="dvtype">'+esc(d.type&&d.type.length<18?d.type:LABEL[k])+'</span>'+badge+'</div>'
+        +(sp.length?'<dl class="dvspecs">'+sp.map(function(r,j){return '<dt style="--i:'+j+'">'+esc(r[0])+'</dt><dd style="--i:'+j+'">'+esc(r[1])+'</dd>'}).join('')+'</dl>':'<p class="dvnone">No specs added yet.</p>')+'</div></div>';
+      ov.hidden=false;document.body.style.overflow='hidden';
+      ov.querySelector('.dvx').focus();
+    }
+    sec.innerHTML='<h2>Current Devices</h2><p class="dvsub">What I actually use right now. Tap one for the spec sheet.</p><ul class="dvgrid" id="dvgrid"></ul>';
+    var grid=sec.querySelector('.dvgrid');
+    grid.addEventListener('click',function(e){var b=e.target.closest('.dvc-btn');if(b)open(+b.dataset.i,b)});
+    if(!NO_MOTION){
+      grid.addEventListener('pointermove',function(e){
+        if(e.pointerType!=='mouse')return;var b=e.target.closest('.dvc-btn');if(!b)return;
+        var r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+        b.classList.add('tilt');b.style.setProperty('--ry',((x-.5)*12).toFixed(2)+'deg');b.style.setProperty('--rx',((.5-y)*10).toFixed(2)+'deg');b.style.setProperty('--gx',(x*100)+'%');b.style.setProperty('--gy',(y*100)+'%');
+      });
+      grid.addEventListener('pointerout',function(e){var b=e.target.closest('.dvc-btn');if(!b||b.contains(e.relatedTarget))return;b.classList.remove('tilt');b.style.setProperty('--ry','0deg');b.style.setProperty('--rx','0deg')});
+    }
+    try{me=detectMe()}catch(e){me=null}
+    draw();
+    function load(){
+      var C=window.GK_CONFIG||{};if(!C.url||!C.key){rows=[];return draw()}
+      fetch(C.url.replace(/\/$/,'')+'/rest/v1/devices?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){rows=Array.isArray(r)?r:[];draw()},function(){rows=[];draw()});
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load);else load();
+  })();
+
   
   panel.innerHTML=R.filter(function(r){return !/^(music|socials|info|identity)$/.test(r[0])}).map(function(r,i){return '<a style="--i:'+i+'" href="'+href(r[0])+'">'+r[1]+'</a>'}).join('');
   var bar=document.querySelector('.bar');
