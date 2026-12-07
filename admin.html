@@ -45,9 +45,54 @@ details.mf>small{display:block;margin-top:8px}
 details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
 #mpmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
 #mpmap .leaflet-container{background:#0b0b0b}
+
+/* admin gate */
+#gk{position:fixed;inset:0;z-index:1000;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:28px;padding:24px;transition:opacity .5s ease}
+#gk.out{opacity:0;pointer-events:none}
+.gk-sig{position:relative;width:min(70vmin,420px);aspect-ratio:1;flex:none}
+.gk-sig video{position:absolute;inset:0;width:100%;height:100%;filter:url(#gkKey);display:block;pointer-events:none;background:transparent;opacity:0}
+.gk-sig video.on{opacity:1}
+.gk-sig.gone{display:none}
+.gk-sig.glitch{animation:gkGlitch 1.4s linear forwards}
+@keyframes gkGlitch{
+0%{opacity:1;transform:none;filter:none;clip-path:inset(0)}
+8%{transform:translate(-8px,0) skewX(10deg);filter:drop-shadow(7px 0 #0ff) drop-shadow(-7px 0 #f0f);clip-path:inset(12% 0 55% 0)}
+15%{transform:translate(10px,2px);filter:drop-shadow(-6px 0 #0ff) drop-shadow(6px 0 #f0f) hue-rotate(90deg);clip-path:inset(58% 0 8% 0)}
+22%{transform:translate(-4px,-3px) skewX(-12deg);filter:drop-shadow(5px 0 #f0f);clip-path:inset(0)}
+30%{opacity:.35;transform:translate(12px,0) scaleX(1.08);filter:drop-shadow(-8px 0 #0ff);clip-path:inset(35% 0 30% 0)}
+38%{opacity:1;transform:translate(-10px,3px) skewX(6deg);filter:drop-shadow(8px 0 #0ff) drop-shadow(-8px 0 #f0f) invert(1);clip-path:inset(0 0 70% 0)}
+46%{transform:none;filter:none;clip-path:inset(20% 0 20% 0)}
+54%{opacity:.6;transform:translate(7px,-2px) scaleY(.92);filter:drop-shadow(-6px 0 #f0f) hue-rotate(200deg);clip-path:inset(0)}
+62%{opacity:1;transform:translate(-14px,0) skewX(-18deg);filter:drop-shadow(9px 0 #0ff);clip-path:inset(70% 0 0 0)}
+70%{opacity:.25;transform:translate(5px,1px);clip-path:inset(0 0 40% 0)}
+78%{opacity:.8;transform:translate(-6px,-1px) scaleX(1.12);filter:drop-shadow(6px 0 #f0f) drop-shadow(-6px 0 #0ff);clip-path:inset(15% 0 50% 0)}
+86%{opacity:.3;transform:translate(3px,0);clip-path:inset(45% 0 25% 0)}
+93%{opacity:.12;transform:scaleY(.04);filter:drop-shadow(0 0 6px #fff);clip-path:inset(0)}
+100%{opacity:0;transform:scaleY(0);clip-path:inset(0)}
+}
+.gk-dlg{max-width:420px;text-align:center;opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}
+.gk-dlg.in{opacity:1;transform:none}
+.gk-dlg h2{margin:0 0 22px;text-transform:none;letter-spacing:.02em;font-size:20px;line-height:1.4}
+.gk-dlg .row{justify-content:center}
+.gk-dlg button{min-width:180px}
+@media (prefers-reduced-motion:reduce){.gk-sig.glitch{animation:gkFade .5s linear forwards}@keyframes gkFade{to{opacity:0}}#gk,.gk-dlg{transition-duration:.01s}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gkKey" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.299 0.587 0.114 0 0"/></filter></svg>
+<div id="gk" role="dialog" aria-modal="true" aria-labelledby="gk-q">
+  <div class="gk-sig" id="gksig" aria-hidden="true">
+    <video id="gkloop" muted loop playsinline disablepictureinpicture disableremoteplayback preload="auto" src="intro-loop.mp4"></video>
+    <video id="gkdraw" muted playsinline disablepictureinpicture disableremoteplayback preload="auto" src="intro-draw.mp4"></video>
+  </div>
+  <div class="gk-dlg" id="gkdlg" hidden>
+    <h2 id="gk-q">This is an admin dashboard, are you sure you're an admin?</h2>
+    <div class="row">
+      <button type="button" class="main" id="gkyes">Yes, let me in!</button>
+      <button type="button" id="gkno">No, take me back.</button>
+    </div>
+  </div>
+</div>
 <main>
   <h1>Glazy Admin</h1>
   <p id="msg" role="status"></p>
@@ -967,6 +1012,47 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
   next().catch(function(x){show(login);say(x.message)});
+})();
+</script>
+<script>
+(function(){
+  var gk=document.getElementById('gk'),sig=document.getElementById('gksig'),draw=document.getElementById('gkdraw'),loop=document.getElementById('gkloop'),dlg=document.getElementById('gkdlg'),yes=document.getElementById('gkyes'),no=document.getElementById('gkno');
+  var looping=false,glitched=false,prevOverflow=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  function showLoop(){
+    if(looping)return;looping=true;
+    loop.classList.add('on');draw.classList.remove('on');
+    var q=loop.play();if(q&&q.catch)q.catch(function(){});
+    setTimeout(glitch,3000);
+  }
+  function glitch(){
+    if(glitched)return;glitched=true;
+    var done=false;
+    function finish(){
+      if(done)return;done=true;
+      sig.classList.add('gone');try{loop.pause();draw.pause()}catch(e){}
+      dlg.hidden=false;dlg.offsetWidth;dlg.classList.add('in');
+      setTimeout(function(){try{no.focus({preventScroll:true})}catch(e){}},300);
+    }
+    sig.addEventListener('animationend',finish,{once:true});
+    sig.classList.add('glitch');
+    setTimeout(finish,1700);
+  }
+  draw.addEventListener('playing',function(){draw.classList.add('on')},{once:true});
+  draw.addEventListener('ended',showLoop);
+  draw.addEventListener('error',showLoop);
+  var p=draw.play();if(p&&p.catch)p.catch(showLoop);
+  var lp=loop.play();if(lp&&lp.catch)lp.catch(function(){});loop.pause();
+  setTimeout(function(){if(draw.readyState<2)showLoop()},5000);
+  setTimeout(glitch,15000); /* never leave anyone stuck on the intro */
+  yes.addEventListener('click',function(){
+    gk.classList.add('out');document.body.style.overflow=prevOverflow;
+    setTimeout(function(){gk.remove()},600);
+  });
+  no.addEventListener('click',function(){
+    var same=false;try{same=document.referrer&&new URL(document.referrer).origin===location.origin}catch(e){}
+    if(same&&history.length>1)history.back();else location.replace('index.html');
+  });
 })();
 </script>
 </body>
