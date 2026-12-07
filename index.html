@@ -586,6 +586,29 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
 .idc .gone{margin:0;padding:9px 0;text-align:center;border:1px dashed color-mix(in srgb,var(--ink) 45%,transparent);border-radius:12px;font:400 11px var(--idfont);letter-spacing:.22em;text-transform:uppercase;opacity:.85}
 .idc .idnone{text-align:center;color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.idc{transform:none!important}}
+/* Friends */
+#friends{width:min(560px,100% - 32px);margin-top:10svh;opacity:0;transform:translateY(12px)}
+body.entered #friends{animation:rise 1s ease 2s forwards}
+body.intro-done #friends{animation:none;opacity:1;transform:none}
+#friends h2{margin:0 0 14px}
+#friends[hidden]{display:none}
+#updates.after-friends{margin-top:10svh}
+body.feed-open #friends,#home.pane #friends{display:none}
+.frgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.frc{position:relative;overflow:hidden;border-radius:16px;padding:18px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--c1) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--c2) 25%,transparent),0 8px 28px -12px var(--c2);font-family:var(--frfont,system-ui,sans-serif);display:flex;flex-direction:column;gap:8px;min-height:150px;transition:transform .3s ease,box-shadow .3s ease}
+.frc:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--c1),0 12px 34px -10px var(--c3)}
+.frc>*{position:relative;z-index:1}
+.frc .frbg{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;opacity:.55}
+.frc.hasbg::after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,transparent 20%,color-mix(in srgb,var(--bg) 85%,transparent))}
+.frc .frtag{align-self:flex-start;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px;border-radius:99px;color:var(--c1);border:1px solid color-mix(in srgb,var(--c1) 60%,transparent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.frc .frlogo{width:48px;height:48px;border-radius:12px;object-fit:cover;border:1px solid color-mix(in srgb,var(--c2) 60%,transparent);background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.frc h3{margin:0;font-size:18px;font-family:inherit;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.frc p{margin:0;font-size:13px;line-height:1.45;opacity:.85}
+.frc a.frgo{margin-top:auto;align-self:flex-start;font:inherit;font-size:13px;text-decoration:none;color:var(--bg);background:linear-gradient(90deg,var(--c1),var(--c2));padding:7px 14px;border-radius:99px}
+.frc a.frgo:focus-visible{outline:2px solid var(--c3);outline-offset:2px}
+.frc[data-font=orbitron]{--frfont:"Orbitron",ui-monospace,Menlo,monospace}
+.frc[data-font=cinzel]{--frfont:"Cinzel",Georgia,serif}
+@media (prefers-reduced-motion:reduce){.frc,.frc:hover{transition:none;transform:none}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 </head>
@@ -624,6 +647,10 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     <h1>The Glazy Kids</h1>
     <nav id="orbit" aria-label="Quick links"><i id="pad" aria-hidden="true"></i><i id="planet" role="button" tabindex="0" aria-label="Close quick links"><b id="ring" aria-hidden="true"></b></i><a href="#/info">Info</a><a href="#/socials">Socials</a><a href="#/identity">Identity</a></nav>
     <div class="hi">Hi, I'm Glazy Kid. I'm an artist, a photographer, a vibe-coder, and I'm about to start my new technological journey, specifically on Cybersecurity and Programming.</div>
+    <section id="friends" aria-labelledby="friends-title" hidden>
+      <h2 id="friends-title">Friends</h2>
+      <div class="frgrid" id="frgrid"></div>
+    </section>
     <section id="updates" aria-labelledby="updates-title">
       <h2 id="updates-title">Life Updates</h2>
       <button type="button" id="updates-toggle" aria-expanded="false" aria-controls="updates-feed" hidden><span>Show all updates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
@@ -1676,6 +1703,44 @@ body.feed-open #slot,body.feed-open h1,body.feed-open #home .hi,body.feed-open #
     box.hidden=!top.length;
     tog.hidden=!(total==null?res.rows.length>=HOME:total>HOME);
   }).catch(function(e){console.warn('Life updates unavailable',e)});
+})();
+</script>
+<script>
+(function(){
+  var box=document.getElementById('friends'),grid=document.getElementById('frgrid'),up=document.getElementById('updates');
+  if(!box||!grid)return;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+  function hx(v,d){return /^#[0-9a-f]{6}$/i.test(v)?v:d}
+  var C=window.GK_CONFIG||{};
+  function media(p){return (C.url||'').replace(/\/$/,'')+'/storage/v1/object/public/updates-media/'+encodeURIComponent(p)}
+  function go(){
+    C=window.GK_CONFIG||{};if(!C.url||!C.key)return;
+    var base=C.url.replace(/\/$/,'')+'/rest/v1/',H={headers:{apikey:C.key}};
+    function j(r){if(!r.ok)throw 0;return r.json()}
+    Promise.all([fetch(base+'friends?select=*&order=sort.asc,id.asc',H).then(j),fetch(base+'fonts?select=*',H).then(j).catch(function(){return []})]).then(function(res){
+      var rows=res[0],fonts=res[1];
+      if(!Array.isArray(rows)||!rows.length)return;
+      var used={};rows.forEach(function(r){used[r.font]=1});
+      (Array.isArray(fonts)?fonts:[]).forEach(function(f){
+        if(!f||!f.path||!used['f'+f.id])return;
+        try{new FontFace('Fr'+f.id,'url("'+media(f.path)+'")',{weight:'100 900',display:'swap'}).load().then(function(x){document.fonts.add(x)},function(){})}catch(e){}
+      });
+      grid.innerHTML=rows.map(function(r){
+        var url=/^https:\/\//i.test(String(r.url||''))?String(r.url):'';
+        var font=/^(nexa|orbitron|cinzel)$/.test(r.font)?r.font:/^f\d{1,12}$/.test(r.font)?'custom':'nexa';
+        var st='--bg:'+hx(r.bg,'#0a1230')+';--ink:'+hx(r.ink,'#eafcff')+';--c1:'+hx(r.c1,'#00e5ff')+';--c2:'+hx(r.c2,'#7a5cff')+';--c3:'+hx(r.c3,'#ff3ec8')+(font==='custom'?';--frfont:Fr'+r.font.slice(1)+',system-ui,sans-serif':'');
+        return '<article class="frc'+(r.bg_image?' hasbg':'')+'" data-font="'+font+'" style="'+st+'" aria-label="'+esc(r.name)+'">'
+          +(r.bg_image?'<div class="frbg" style="background-image:url('+esc(media(r.bg_image))+')"></div>':'')
+          +(r.tag?'<span class="frtag">'+esc(r.tag)+'</span>':'')
+          +(r.logo?'<img class="frlogo" src="'+esc(media(r.logo))+'" alt="'+esc(r.name)+' logo" loading="lazy">':'')
+          +'<h3>'+esc(r.name)+'</h3>'+(r.bio?'<p>'+esc(r.bio)+'</p>':'')
+          +(url?'<a class="frgo" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.button_label||'Visit')+'</a>':'')
+          +'</article>';
+      }).join('');
+      box.hidden=false;if(up)up.classList.add('after-friends');
+    }).catch(function(e){console.warn('Friends unavailable',e)});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
 </script>
 </body>

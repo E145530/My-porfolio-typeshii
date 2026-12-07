@@ -70,7 +70,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="fr" aria-pressed="false">Friends</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -220,6 +220,32 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="mplist"></ul>
     </div>
+    <div id="tab-fr" hidden>
+    <h2>Friends</h2>
+    <form id="frform">
+      <label>Friend's name<input name="frname" maxlength="40" required></label>
+      <label>Label on the card (e.g. Friend, Bestie, Teammate)<input name="frtag" maxlength="20" value="Friend"></label>
+      <label>Short bio (optional)<textarea name="frbio" rows="2" maxlength="200"></textarea></label>
+      <label>Link to their page<input name="frurl" type="url" maxlength="300" placeholder="https://..." required></label>
+      <label>Button text (optional, default "Visit")<input name="frbtn" maxlength="30" placeholder="Visit site"></label>
+      <label>Order (1 shows first)<input name="frsort" type="number" min="0" max="999" value="1"></label>
+      <label>Logo / picture (image)<input name="frlogo" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" id="frhlogo"></div>
+      <label>Card background picture (optional)<input name="frbgimg" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <div class="have" id="frhbg"></div>
+      <label>Font (add more under "Fonts" in the Identities tab)<select name="frfont"></select></label>
+      <div class="cols">
+        <label>Card<input name="frbg" type="color" value="#0a1230"></label>
+        <label>Text<input name="frink" type="color" value="#eafcff"></label>
+        <label>Colour 1<input name="frc1" type="color" value="#00e5ff"></label>
+        <label>Colour 2<input name="frc2" type="color" value="#7a5cff"></label>
+        <label>Colour 3<input name="frc3" type="color" value="#ff3ec8"></label>
+      </div>
+      <small>Up to 8 MB per picture. Uploaded files are public. Friends show on the main page, just above Life Updates.</small>
+      <div class="row"><button class="main" id="frsave">Add friend</button><button type="button" id="frcancel" hidden>Cancel edit</button></div>
+    </form>
+    <ul id="frlist"></ul>
+    </div>
     <div id="tab-soc" hidden>
     <h2>Socials</h2>
     <form id="soform">
@@ -276,7 +302,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await dvLoad();dvReset();await mpLoad();mpReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await dvLoad();dvReset();await mpLoad();mpReset();await frLoad();frReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -528,7 +554,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   });
   async function fontLoad(){
     fontRows=ok(await db.from('fonts').select('*').order('id',{ascending:true}));
-    fontOptions();
+    fontOptions();if(frf)frFonts(frf.elements.frfont.value);
     var list=$('fontlist');list.textContent='';
     if(!fontRows.length)list.appendChild(el('small','No custom fonts yet.'));
     fontRows.forEach(function(f){
@@ -866,13 +892,77 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       row.append(e,d);li.append(el('small','No. '+u.sort+(u.happened?' · '+u.happened:'')+' · '+(u.photos||[]).length+' photos'),el('strong',u.place),el('p',u.lat+', '+u.lng),row);list.appendChild(li);
     });
   }
+  /* ---------- friends ---------- */
+  var frRows=[],frEd=null,frOld=null,frf=$('frform');
+  function frFonts(cur){
+    var sel=frf.elements.frfont;sel.textContent='';
+    BUILTIN.concat(fontRows.map(function(f){return ['f'+f.id,f.name]})).forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sel.appendChild(op)});
+    sel.value=Array.from(sel.options).some(function(o){return o.value===cur})?cur:'nexa';
+  }
+  function frHave(id,path){
+    var box=$(id);box.textContent='';if(!path)return;
+    var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span'),m=document.createElement('img');
+    m.src=pub(path);m.alt='';l.appendChild(m);c.type='checkbox';c.value=path;s.append(c,' Remove');l.appendChild(s);box.appendChild(l);
+  }
+  function frReset(){
+    frEd=null;frOld=null;frf.reset();frHave('frhlogo',null);frHave('frhbg',null);frFonts('nexa');
+    frf.elements.frsort.value=frRows.reduce(function(m,r){return Math.max(m,r.sort||0)},0)+1;
+    $('frsave').textContent='Add friend';$('frcancel').hidden=true;
+  }
+  $('frcancel').onclick=frReset;
+  run(frf,async function(){
+    var E=frf.elements,url=E.frurl.value.trim();
+    if(!/^https?:\/\//i.test(url))throw new Error('The link must start with https://');
+    var row={name:E.frname.value.trim(),tag:E.frtag.value.trim()||'Friend',bio:E.frbio.value.trim(),url:url,button_label:E.frbtn.value.trim(),sort:parseInt(E.frsort.value,10)||0,font:E.frfont.value,bg:E.frbg.value,ink:E.frink.value,c1:E.frc1.value,c2:E.frc2.value,c3:E.frc3.value};
+    var rmL=!!frf.querySelector('#frhlogo input:checked'),rmB=!!frf.querySelector('#frhbg input:checked'),nl=E.frlogo.files[0],nb=E.frbgimg.files[0];
+    [nl,nb].forEach(function(f){if(f&&(!/^image\//.test(f.type)||f.size>8388608))throw new Error('Pictures must be images up to 8 MB.')});
+    var logo=frOld&&frOld.logo&&!rmL?frOld.logo:null,bgi=frOld&&frOld.bg_image&&!rmB?frOld.bg_image:null,added=[],replaced=[];
+    if(rmL&&frOld&&frOld.logo)replaced.push(frOld.logo);
+    if(rmB&&frOld&&frOld.bg_image)replaced.push(frOld.bg_image);
+    try{
+      for(var q of [['logo',nl],['bg',nb]]){
+        if(!q[1])continue;
+        say('Uploading picture...');
+        var path=crypto.randomUUID()+'.'+(q[1].name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+        ok(await db.storage.from(BUCKET).upload(path,q[1],{contentType:q[1].type}));added.push(path);
+        if(q[0]==='logo'){if(logo)replaced.push(logo);logo=path}else{if(bgi)replaced.push(bgi);bgi=path}
+      }
+      row.logo=logo;row.bg_image=bgi;
+      var t=db.from('friends');
+      var saved=ok(await (frEd?t.update(row).eq('id',frEd):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+    }catch(x){await drop(added);throw x}
+    await drop(replaced);
+    say('Saved. It is now on your website, above Life Updates.');await frLoad();frReset();
+  });
+  async function frLoad(){
+    frRows=ok(await db.from('friends').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
+    var list=$('frlist');list.textContent='';
+    if(!frRows.length)list.appendChild(el('small','No friends yet.'));
+    frRows.forEach(function(u){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){
+        frReset();frOld=u;frEd=u.id;var E=frf.elements;
+        E.frname.value=u.name;E.frtag.value=u.tag;E.frbio.value=u.bio||'';E.frurl.value=u.url||'';E.frbtn.value=u.button_label||'';E.frsort.value=u.sort;
+        frFonts(u.font);E.frbg.value=u.bg;E.frink.value=u.ink;E.frc1.value=u.c1;E.frc2.value=u.c2;E.frc3.value=u.c3;
+        frHave('frhlogo',u.logo);frHave('frhbg',u.bg_image);
+        $('frsave').textContent='Save changes';$('frcancel').hidden=false;frf.scrollIntoView({behavior:'smooth'});
+      };
+      d.onclick=async function(){
+        if(!confirm('Delete "'+u.name+'"?'))return;
+        try{var gone=ok(await db.from('friends').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop([u.logo,u.bg_image]);if(frEd===u.id)frReset();say('Deleted.');await frLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('small','No. '+u.sort+' · '+u.tag),el('strong',u.name),el('p',u.url),row);list.appendChild(li);
+    });
+  }
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','info','proj','map','dev'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
+      ['updates','ids','music','soc','fr','info','proj','map','dev'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';$('frlist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
