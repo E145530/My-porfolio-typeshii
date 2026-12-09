@@ -246,6 +246,8 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       <label>What happens<select name="rk"><option value="message">Show a message</option><option value="audio">Play audio from a link</option><option value="image">Show an image from a link</option><option value="link">Show a button to a link</option></select></label>
       <label>Message (optional)<textarea name="rb" rows="4" maxlength="1000"></textarea></label>
       <label>Link (audio, image or button, starts with https://)<input name="ru2" type="url" maxlength="500" placeholder="https://"></label>
+      <label>Pictures, videos, music or files (up to 10, 50 MB each)<input name="rfiles" type="file" multiple></label>
+      <div class="have" id="rdhave"></div>
       <button class="main" id="rdsave">Add easter egg</button>
       <button type="button" id="rdcancel" hidden>Cancel</button>
     </form>
@@ -858,9 +860,16 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   });
 
   /* ---- Radio easter eggs ---- */
-  var rdf=$('rdform'),rdEd=null;
+  var rdf=$('rdform'),rdEd=null,rdOld=null;
   function rdFmt(h){var u=h>=1e9?['GHz',1e9]:h>=1e6?['MHz',1e6]:h>=1e3?['kHz',1e3]:['Hz',1];return +(h/u[1]).toFixed(6)+' '+u[0]}
-  function rdReset(){rdEd=null;rdf.reset();$('rdsave').textContent='Add easter egg';$('rdcancel').hidden=true}
+  function rdHave(u){
+    var box=$('rdhave');box.textContent='';
+    ((u&&u.media)||[]).forEach(function(m){
+      var l=document.createElement('label'),c=document.createElement('input'),s=document.createElement('span');
+      c.type='checkbox';c.value=m.p;s.append(c,' Remove '+(m.n||'file'));l.appendChild(s);box.appendChild(l);
+    });
+  }
+  function rdReset(){rdEd=null;rdOld=null;rdHave(null);rdf.reset();$('rdsave').textContent='Add easter egg';$('rdcancel').hidden=true}
   $('rdcancel').onclick=rdReset;
   rdf.addEventListener('submit',async function(e){
     e.preventDefault();
@@ -871,8 +880,21 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       if(url&&!/^https?:\/\//i.test(url))throw new Error('The link must start with http:// or https://');
       if(kind!=='message'&&!url)throw new Error('This type needs a link.');
       var row={freq_hz:hz,title:rdf.elements.rt.value.trim()||null,kind:kind,body:rdf.elements.rb.value.trim()||null,url:url||null},t=db.from('radio_eggs');
-      var saved=ok(await (rdEd?t.update(row).eq('id',rdEd):t.insert(row)).select());
-      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+      var gone=[].map.call(rdf.querySelectorAll('#rdhave input:checked'),function(c){return c.value}),
+          keep=((rdOld&&rdOld.media)||[]).filter(function(m){return gone.indexOf(m.p)<0}),nw=[].slice.call(rdf.elements.rfiles.files),added=[];
+      if(keep.length+nw.length>10)throw new Error('An easter egg can hold up to 10 files.');
+      nw.forEach(function(f){if(f.size>52428800)throw new Error('"'+f.name+'" is over 50 MB.')});
+      try{
+        for(var i=0;i<nw.length;i++){
+          var f=nw[i],path=crypto.randomUUID()+'.'+(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8);
+          say('Uploading '+(i+1)+' of '+nw.length+'...');ok(await db.storage.from(BUCKET).upload(path,f,{contentType:f.type||'application/octet-stream'}));
+          added.push(path);keep.push({p:path,n:f.name.slice(0,120),t:f.type||''});
+        }
+        row.media=keep;
+        var saved=ok(await (rdEd?t.update(row).eq('id',rdEd):t.insert(row)).select());
+        if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+      }catch(x){await drop(added);throw x}
+      await drop(gone);
       say('Saved. Tune to '+rdFmt(hz)+' on the radio to see it.');await rdLoad();rdReset();
     }catch(x){say(/duplicate|unique/i.test(x.message||'')?'There is already an easter egg on that frequency.':x.message)}
   });
@@ -883,16 +905,16 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       var li=document.createElement('li'),row=document.createElement('div'),b=el('button','Edit'),d=el('button','Delete');
       row.className='row';b.type=d.type='button';
       b.onclick=function(){
-        rdReset();rdEd=u.id;var h=+u.freq_hz,k=h>=1e9?1e9:h>=1e6?1e6:h>=1e3?1e3:1;
+        rdReset();rdEd=u.id;rdOld=u;rdHave(u);var h=+u.freq_hz,k=h>=1e9?1e9:h>=1e6?1e6:h>=1e3?1e3:1;
         rdf.elements.rf.value=+(h/k).toFixed(6);rdf.elements.ru.value=String(k===1?1:k===1e3?'1e3':k===1e6?'1e6':'1e9');
         rdf.elements.rt.value=u.title||'';rdf.elements.rk.value=u.kind;rdf.elements.rb.value=u.body||'';rdf.elements.ru2.value=u.url||'';
         $('rdsave').textContent='Save changes';$('rdcancel').hidden=false;rdf.scrollIntoView({behavior:'smooth'});
       };
       d.onclick=async function(){
         if(!confirm('Delete the easter egg at '+rdFmt(+u.freq_hz)+'?'))return;
-        try{var gone=ok(await db.from('radio_eggs').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(rdEd===u.id)rdReset();say('Deleted.');await rdLoad()}catch(x){say(x.message)}
+        try{var gone=ok(await db.from('radio_eggs').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');await drop((u.media||[]).map(function(m){return m.p}));if(rdEd===u.id)rdReset();say('Deleted.');await rdLoad()}catch(x){say(x.message)}
       };
-      row.append(b,d);li.append(el('small',u.kind),el('strong',rdFmt(+u.freq_hz)),el('p',u.title||u.body||u.url||''),row);list.appendChild(li);
+      row.append(b,d);li.append(el('small',u.kind),el('strong',rdFmt(+u.freq_hz)),el('p',(u.title||u.body||u.url||'')+((u.media||[]).length?' · '+u.media.length+' file(s)':'')),row);list.appendChild(li);
     });
   }
   async function dvLoad(){
