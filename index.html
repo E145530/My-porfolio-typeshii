@@ -2039,5 +2039,84 @@ body.feed-open #friends,#home.pane #friends{display:none}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
 })();
 </script>
+<style>
+#rdbtn{position:fixed;z-index:40;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--fg);cursor:pointer;display:none;place-items:center;padding:0}
+body.entered #rdbtn{display:grid}#rdbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#rd{position:fixed;z-index:60;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);transform:translate(-50%,16px);width:min(92vw,400px);padding:18px 18px 20px;border:1px solid var(--line);border-radius:24px;background:var(--panel);color:var(--fg);font:400 14px var(--sans);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;text-align:center}
+#rd.open{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#rd .rdtop{display:flex;justify-content:space-between;align-items:center;letter-spacing:.2em;text-transform:uppercase;font-size:12px;color:var(--muted)}
+#rd button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px;cursor:pointer}
+#rd button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#rdfreq{font:300 44px/1.1 var(--sans);margin:14px 0 2px;letter-spacing:.02em;font-variant-numeric:tabular-nums;word-break:break-all}
+#rdsig{height:4px;border-radius:4px;background:var(--line);margin:8px auto 14px;width:70%;overflow:hidden}#rdsig i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#rdsl{width:100%;accent-color:var(--accent)}
+#rd .rdrow{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
+#rd input[type=number]{width:120px;background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--fg);padding:7px 10px;font:inherit;text-align:center}
+#rd select{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--fg);padding:7px 8px;font:inherit}
+#rdout{margin-top:16px;min-height:20px;text-align:left}#rdout h3{font:500 16px var(--sans);margin:0 0 6px;text-align:center}#rdout p{margin:6px 0;white-space:pre-wrap;line-height:1.5}
+#rdout img{max-width:100%;border-radius:14px;display:block;margin:8px auto}#rdout audio{width:100%;margin-top:8px}
+#rdout a{display:inline-block;margin-top:8px;color:var(--fg);border:1px solid var(--accent);border-radius:99px;padding:7px 18px;text-decoration:none}
+#rdout .found{animation:dvIn .8s cubic-bezier(.16,1,.3,1) both}
+</style>
+<button id="rdbtn" type="button" aria-label="Radio"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2.5"/><path d="M7 8l10-5"/><circle cx="9" cy="14" r="2.5"/><path d="M15 12h3M15 16h3"/></svg></button>
+<div id="rd" role="dialog" aria-label="Radio"><div class="rdtop"><span>Radio</span><button type="button" id="rdpw" aria-pressed="false">Off</button></div>
+<div id="rdfreq">98.0 MHz</div><div id="rdsig" aria-label="Signal"><i></i></div>
+<input id="rdsl" type="range" min="87500000" max="108000000" step="100000" value="98000000" aria-label="Tune">
+<div class="rdrow"><button type="button" data-d="-100000">&minus;</button><button type="button" data-d="100000">+</button></div>
+<div class="rdrow"><input id="rdin" type="number" step="any" min="0" placeholder="Any frequency" aria-label="Frequency"><select id="rdun"><option value="1">Hz</option><option value="1e3">kHz</option><option value="1e6" selected>MHz</option><option value="1e9">GHz</option></select><button type="button" id="rdgo">Tune</button></div>
+<div id="rdout" aria-live="polite"></div></div>
+<script>
+(function(){
+  var C=window.GK_CONFIG||{},$=function(i){return document.getElementById(i)},P=$('rd'),hz=98000000,on=false,ac=null,ng=null,nf=null,ea=null,tm=0,seq=0,shown=null;
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function safe(u){return /^https?:\/\//i.test(u||'')?u:''}
+  function fmt(h){var u=h>=1e9?['GHz',1e9]:h>=1e6?['MHz',1e6]:h>=1e3?['kHz',1e3]:['Hz',1];var v=h/u[1];return (u[1]===1?String(h):String(+v.toFixed(6)).replace(/^(\d+)$/,function(m){return u[1]===1e6&&h<1e8?m+'.0':m}))+' '+u[0]}
+  function noise(){
+    if(ac)return;var A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+    var b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    var s=ac.createBufferSource();s.buffer=b;s.loop=true;nf=ac.createBiquadFilter();nf.type='bandpass';nf.frequency.value=2500;nf.Q.value=.4;
+    ng=ac.createGain();ng.gain.value=0;s.connect(nf);nf.connect(ng);ng.connect(ac.destination);s.start();
+  }
+  function level(v){if(ng)ng.gain.setTargetAtTime(on?v:0,ac.currentTime,.08)}
+  function stopEgg(){if(ea){ea.pause();ea=null}$('rdout').innerHTML='';shown=null}
+  function paint(){
+    $('rdfreq').textContent=fmt(hz);var s=$('rdsl');if(hz>=+s.min&&hz<=+s.max)s.value=hz;
+  }
+  function show(r){
+    var o=$('rdout');if(shown===hz)return;shown=hz;var h='<div class="found">';
+    if(r.title)h+='<h3>'+esc(r.title)+'</h3>';
+    if(r.body)h+='<p>'+esc(r.body)+'</p>';
+    var u=safe(r.url);
+    if(u&&r.kind==='image')h+='<img src="'+esc(u)+'" alt="">';
+    if(u&&r.kind==='link')h+='<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open</a>';
+    o.innerHTML=h+'</div>';
+    if(u&&r.kind==='audio'){ea=new Audio(u);ea.loop=true;var p=ea.play();if(p&&p.catch)p.catch(function(){o.querySelector('.found').insertAdjacentHTML('beforeend','<audio controls src="'+esc(u)+'"></audio>')})}
+  }
+  function lookup(){
+    var my=++seq,f=hz;
+    if(!C.url||!C.key)return;
+    fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/radio_tune',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({f:f})})
+    .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
+      if(my!==seq)return;var r=a&&a[0],st=r?r.strength:0;$('rdsig').firstChild.style.width=(r&&r.exact?100:Math.round(st*80))+'%';
+      if(r&&r.exact){level(.015);show(r)}else{stopEgg();level(.12*(1-st*.8))}
+    }).catch(function(){})
+  }
+  function tune(h){
+    h=Math.round(h);if(!(h>0))return;hz=h;paint();stopEgg();$('rdsig').firstChild.style.width='0';level(.12);
+    clearTimeout(tm);if(on)tm=setTimeout(lookup,140);
+  }
+  $('rdbtn').onclick=function(){P.classList.toggle('open')};
+  $('rdpw').onclick=function(){
+    on=!on;this.setAttribute('aria-pressed',on);this.textContent=on?'On':'Off';
+    if(on){noise();if(ac&&ac.resume)ac.resume();level(.12);lookup()}else{level(0);stopEgg();$('rdsig').firstChild.style.width='0'}
+  };
+  $('rdsl').oninput=function(){tune(+this.value)};
+  P.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){tune(hz+(+b.dataset.d))}});
+  function go(){var v=parseFloat($('rdin').value);if(v>0)tune(v*parseFloat($('rdun').value))}
+  $('rdgo').onclick=go;$('rdin').onkeydown=function(e){if(e.key==='Enter')go()};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&P.classList.contains('open'))P.classList.remove('open')});
+  paint();
+})();
+</script>
 </body>
 </html>

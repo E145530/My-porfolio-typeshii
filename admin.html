@@ -118,7 +118,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="fr" aria-pressed="false">Friends</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="fr" aria-pressed="false">Friends</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button><button type="button" data-tab="radio" aria-pressed="false">Radio</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -237,6 +237,20 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="pjlist"></ul>
     </div>
+    <div id="tab-radio" hidden>
+    <h2>Radio easter eggs</h2>
+    <form id="rdform">
+      <label>Frequency<input name="rf" type="number" step="any" min="0" required placeholder="98.7"></label>
+      <label>Unit<select name="ru"><option value="1">Hz</option><option value="1e3">kHz</option><option value="1e6" selected>MHz</option><option value="1e9">GHz</option></select></label>
+      <label>Title (optional)<input name="rt" maxlength="80" placeholder="You found it"></label>
+      <label>What happens<select name="rk"><option value="message">Show a message</option><option value="audio">Play audio from a link</option><option value="image">Show an image from a link</option><option value="link">Show a button to a link</option></select></label>
+      <label>Message (optional)<textarea name="rb" rows="4" maxlength="1000"></textarea></label>
+      <label>Link (audio, image or button, starts with https://)<input name="ru2" type="url" maxlength="500" placeholder="https://"></label>
+      <button class="main" id="rdsave">Add easter egg</button>
+      <button type="button" id="rdcancel" hidden>Cancel</button>
+    </form>
+    <ul id="rdlist"></ul>
+    </div>
     <div id="tab-dev" hidden>
     <h2>Devices</h2>
     <form id="dvform">
@@ -350,7 +364,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await dvLoad();dvReset();await mpLoad();mpReset();await frLoad();frReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await rdLoad();rdReset();await dvLoad();dvReset();await mpLoad();mpReset();await frLoad();frReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -790,7 +804,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
       if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
     }catch(x){await drop(added);throw x}
     await drop(replaced);
-    say('Saved. It is now in the folder on your website.');await pjLoad();pjReset();
+    say('Saved. It is now in the folder on your website.');await pjLoad();pjReset();await rdLoad();rdReset();
   });
   async function pjLoad(){
     pjRows=ok(await db.from('projects').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
@@ -842,6 +856,45 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     await drop(replaced);
     say('Saved. It is now on the Devices shelf.');await dvLoad();dvReset();
   });
+
+  /* ---- Radio easter eggs ---- */
+  var rdf=$('rdform'),rdEd=null;
+  function rdFmt(h){var u=h>=1e9?['GHz',1e9]:h>=1e6?['MHz',1e6]:h>=1e3?['kHz',1e3]:['Hz',1];return +(h/u[1]).toFixed(6)+' '+u[0]}
+  function rdReset(){rdEd=null;rdf.reset();$('rdsave').textContent='Add easter egg';$('rdcancel').hidden=true}
+  $('rdcancel').onclick=rdReset;
+  rdf.addEventListener('submit',async function(e){
+    e.preventDefault();
+    try{
+      var hz=Math.round(parseFloat(rdf.elements.rf.value)*parseFloat(rdf.elements.ru.value));
+      if(!(hz>0))throw new Error('Enter a frequency above 0.');
+      var url=rdf.elements.ru2.value.trim(),kind=rdf.elements.rk.value;
+      if(url&&!/^https?:\/\//i.test(url))throw new Error('The link must start with http:// or https://');
+      if(kind!=='message'&&!url)throw new Error('This type needs a link.');
+      var row={freq_hz:hz,title:rdf.elements.rt.value.trim()||null,kind:kind,body:rdf.elements.rb.value.trim()||null,url:url||null},t=db.from('radio_eggs');
+      var saved=ok(await (rdEd?t.update(row).eq('id',rdEd):t.insert(row)).select());
+      if(!saved.length)throw new Error('Nothing was saved. Is this account listed as admin?');
+      say('Saved. Tune to '+rdFmt(hz)+' on the radio to see it.');await rdLoad();rdReset();
+    }catch(x){say(/duplicate|unique/i.test(x.message||'')?'There is already an easter egg on that frequency.':x.message)}
+  });
+  async function rdLoad(){
+    var rows=ok(await db.from('radio_eggs').select('*').order('freq_hz',{ascending:true})),list=$('rdlist');list.textContent='';
+    if(!rows.length)list.appendChild(el('small','No easter eggs yet.'));
+    rows.forEach(function(u){
+      var li=document.createElement('li'),row=document.createElement('div'),b=el('button','Edit'),d=el('button','Delete');
+      row.className='row';b.type=d.type='button';
+      b.onclick=function(){
+        rdReset();rdEd=u.id;var h=+u.freq_hz,k=h>=1e9?1e9:h>=1e6?1e6:h>=1e3?1e3:1;
+        rdf.elements.rf.value=+(h/k).toFixed(6);rdf.elements.ru.value=String(k===1?1:k===1e3?'1e3':k===1e6?'1e6':'1e9');
+        rdf.elements.rt.value=u.title||'';rdf.elements.rk.value=u.kind;rdf.elements.rb.value=u.body||'';rdf.elements.ru2.value=u.url||'';
+        $('rdsave').textContent='Save changes';$('rdcancel').hidden=false;rdf.scrollIntoView({behavior:'smooth'});
+      };
+      d.onclick=async function(){
+        if(!confirm('Delete the easter egg at '+rdFmt(+u.freq_hz)+'?'))return;
+        try{var gone=ok(await db.from('radio_eggs').delete().eq('id',u.id).select());if(!gone.length)throw new Error('Not deleted.');if(rdEd===u.id)rdReset();say('Deleted.');await rdLoad()}catch(x){say(x.message)}
+      };
+      row.append(b,d);li.append(el('small',u.kind),el('strong',rdFmt(+u.freq_hz)),el('p',u.title||u.body||u.url||''),row);list.appendChild(li);
+    });
+  }
   async function dvLoad(){
     dvRows=ok(await db.from('devices').select('*').order('sort',{ascending:true}).order('id',{ascending:true}));
     var list=$('dvlist');list.textContent='';
@@ -1007,7 +1060,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','fr','info','proj','map','dev'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
+      ['updates','ids','music','soc','fr','info','proj','map','dev','radio'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
     };
   });
   async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';$('frlist').textContent='';reset();show(login);say(t)}
