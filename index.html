@@ -744,7 +744,7 @@ body.feed-open #friends,#home.pane #friends{display:none}
 <main>
   <section id="home" class="view" data-route="home">
     <div id="slot"></div>
-    <h1>The Glaze For A Hundread Stars</h1>
+    <h1>The Glazy Kids</h1>
     <nav id="orbit" aria-label="Quick links"><i id="pad" aria-hidden="true"></i><i id="planet" role="button" tabindex="0" aria-label="Close quick links"><b id="ring" aria-hidden="true"></b></i><a href="#/info">Info</a><a href="#/socials">Socials</a><a href="#/identity">Identity</a></nav>
     <div class="hi">Hi, I'm Glazy Kid. I'm an artist, a photographer, a vibe-coder, and I'm about to start my new technological journey, specifically on Cybersecurity and Programming.</div>
     <section id="friends" aria-labelledby="friends-title" hidden>
@@ -1402,7 +1402,77 @@ body.feed-open #friends,#home.pane #friends{display:none}
     fetch(C.url.replace(/\/$/,'')+'/rest/v1/info_rows?select=*&order=sort.asc,id.asc',{headers:{apikey:C.key}}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rows){if(Array.isArray(rows)&&rows.length)setInfo(rows)}).catch(function(){});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadInfo);else loadInfo();
-  function setName(t){h1.textContent=t;h1.dataset.text=t}
+  /* title typing. setName() (used by the identity reveal) cancels any typing in progress so the two never fight over the title */
+  var OLD_T=NICK,NEW_T='The Glaze For A Hundread Stars',typeTok=0,shownTxt=NICK;
+  function setName(t){typeTok++;shownTxt=t;h1.textContent=t;h1.dataset.text=t}
+  /* the letters not typed yet stay in the layout but invisible, so the centred title keeps its width and doesn't shift sideways per letter */
+  function paint(a,b){shownTxt=a;h1.innerHTML=esc(a)+'<span style="visibility:hidden">'+esc(b)+'</span>'}
+  function retype(to,fast){
+    var tok=++typeTok,cur=shownTxt;NICK=to;h1.dataset.text=to;
+    if(cur===to)return;
+    if(calm){setName(to);return}
+    var k=0;while(k<cur.length&&k<to.length&&cur[k]===to[k])k++;
+    var del=cur.length-k,add=to.length-k,dT=fast?32:90,aT=fast?55:110,t0=null,total=del*dT+add*aT;
+    /* driven by elapsed time, not timers, so a busy page can't stretch or stall it */
+    function frame(ts){
+      if(tok!==typeTok)return;
+      if(t0===null)t0=ts;
+      var el=ts-t0;
+      if(el>=total){paint(to,'');return}
+      if(el<del*dT){var i=cur.length-Math.floor(el/dT);paint(cur.slice(0,i),cur.slice(i))}
+      else{var j=k+Math.floor((el-del*dT)/aT);paint(to.slice(0,j),to.slice(j))}
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  (function(){
+    var shown=false;
+    function intro(){setTimeout(function(){if(!home.classList.contains('orbiting')){shown=true;retype(NEW_T,false)}},2500)}
+    if(document.body.classList.contains('intro-done'))intro();
+    else h1.addEventListener('animationend',function(e){if(e.animationName==='rise')intro()},{once:true});
+    var was=false;
+    new MutationObserver(function(){
+      var o=home.classList.contains('orbiting');if(o===was)return;was=o;
+      if(o)retype(OLD_T,true);else if(shown)retype(NEW_T,true);
+    }).observe(home,{attributes:true,attributeFilter:['class']});
+  })();
+  /* star rain: tap the new title and matrix-style columns of stars fall behind the page for a few seconds */
+  (function(){
+    var cv=null,cx=null,raf=0,cols=[],W=0,H=0,fs=18,until=0,GL=['★','✦','✧','★','·','✶'];
+    function size(){
+      var d=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;
+      cv.width=Math.round(W*d);cv.height=Math.round(H*d);cx.setTransform(d,0,0,d,0,0);
+      fs=W<600?15:19;cols=[];
+      for(var x=fs/2;x<W;x+=fs*1.35)cols.push({x:x,y:-Math.random()*H*.9,v:(.5+Math.random()*.9)*(H/420),g:GL[Math.random()*GL.length|0],t:0,on:true});
+    }
+    function stop(){cancelAnimationFrame(raf);raf=0;window.removeEventListener('resize',size);if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);cv=cx=null}
+    function frame(now){
+      if(!cv)return;
+      var live=now<until,cs=getComputedStyle(document.documentElement),head=getComputedStyle(document.body).color,acc=(cs.getPropertyValue('--accent')||'').trim()||head;
+      cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.14)';cx.fillRect(0,0,W,H); /* fades old stars into trails */
+      cx.globalCompositeOperation='source-over';cx.font=fs+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+      var any=false;
+      for(var i=0;i<cols.length;i++){
+        var c=cols[i];
+        if(c.y>H+fs){if(!live)continue;c.y=-fs;c.v=(.5+Math.random()*.9)*(H/420);c.g=GL[Math.random()*GL.length|0]}
+        any=true;c.y+=c.v;
+        if(c.y>-fs){cx.globalAlpha=.35;cx.fillStyle=acc;cx.fillText(c.g,c.x,c.y-fs*1.1);cx.globalAlpha=.95;cx.fillStyle=head;cx.fillText(c.g,c.x,c.y)}
+      }
+      cx.globalAlpha=1;
+      if(live||any)raf=requestAnimationFrame(frame);else stop();
+    }
+    function rain(){
+      if(calm)return;
+      until=performance.now()+3800;
+      if(cv)return; /* already raining: just extend it */
+      cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
+      cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+      document.body.appendChild(cv);cx=cv.getContext('2d');size();window.addEventListener('resize',size);
+      raf=requestAnimationFrame(frame);
+    }
+    h1.style.cursor='pointer';
+    h1.addEventListener('click',function(){if(shownTxt===NEW_T&&NICK===NEW_T)rain()});
+  })();
   function burst(ms){if(calm)return;h1.classList.add('gl');rvT.push(setTimeout(function(){h1.classList.remove('gl')},ms))}
   function stopReveal(){rvT.forEach(clearTimeout);rvT=[];h1.classList.remove('gl');var av=document.getElementById('av');if(av)av.classList.remove('run')}
   function later(f,ms){rvT.push(setTimeout(f,ms))}
