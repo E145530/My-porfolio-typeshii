@@ -1401,7 +1401,7 @@ body.feed-open #friends,#home.pane #friends{display:none}
   /* ---- orbit pane ---- */
   var paneOn=null,pane=document.createElement('section'),h1=home.querySelector('h1'),sigA=null,rvT=[],NICK=h1.textContent,PD={socials:['Socials','Cards fan out here, one platform at a time.'],identity:['Other Identities','Dzmaa and DaaEmorTion, foil and all.']};
   pane.id='pane';pane.setAttribute('aria-live','polite');orbit.insertAdjacentElement('afterend',pane);h1.dataset.text=NICK;
-  var INFOROWS=[{label:'Nickname',value:'The Glazy Kid'},{label:'Real name',value:'Muhammad Zakwan Bin Azmi',secret:true,short:'Zakwan'},{label:'Hobbies',value:'Side A: taking pictures, drawing. Side B: playing music, coding.'},{label:'Personality',value:'Ambivert (maybe)'},{label:'Role',value:'Student'},{label:'Medical condition',value:'Broken bone in the left hand',note:'in a cast'},{label:'Nationality',value:'Malaysian'}],REAL='Muhammad Zakwan Bin Azmi',SHORT='Zakwan';
+  var INFOROWS=[{label:'Nickname',value:'The Glazy Kid'},{label:'Real name',value:'Zakwan',secret:true,short:'Zakwan'},{label:'Hobbies',value:'Side A: taking pictures, drawing. Side B: playing music, coding.'},{label:'Personality',value:'Ambivert (maybe)'},{label:'Role',value:'Student'},{label:'Medical condition',value:'Broken bone in the left hand',note:'in a cast'},{label:'Nationality',value:'Malaysian'}],REAL='Zakwan',SHORT='Zakwan';
   function setInfo(rows){
     INFOROWS=rows;var sec=rows.filter(function(r){return r.secret})[0];
     REAL=sec?sec.value:'';SHORT=sec?(sec.short||sec.value.split(' ')[0]):'';
@@ -2229,33 +2229,107 @@ body.entered #rdbtn{display:grid}#rdbtn svg{width:22px;height:22px;fill:none;str
   paint();
 })();
 </script>
-<!-- idle screensaver: after 1 minute without input, the loop logo glides from its place on the page to the centre -->
+<!-- idle screensaver: after a while without input, the loop logo glides from its place on the page to the centre, moves around, and shows a quote. Settings come from Supabase (admin > Screensaver); visitors can switch it off or change the delay in the Style panel. -->
 <style>
-#saver{position:fixed;inset:0;z-index:2147483647;overflow:hidden;cursor:none;touch-action:none;visibility:hidden}
+#saver{position:fixed;inset:0;z-index:2147483647;overflow:hidden;cursor:none;touch-action:none;visibility:hidden;--sz:70;--dur:36s}
 #saver.show{visibility:visible}
 #saver .sbg{position:absolute;inset:0;background:var(--bg,#000);opacity:0;transition:opacity .9s ease}
 #saver.on .sbg{opacity:1;transition-duration:1.6s}
 #saver .gl{display:none}
-#saver .box{position:absolute;left:50%;top:50%;--s:min(70vmin,520px);width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);transition:transform .9s cubic-bezier(.65,0,.25,1),opacity .9s ease}
+#saver .box{position:absolute;left:50%;top:50%;--s:min(calc(var(--sz) * 1vmin),calc(var(--sz) * 7.4px));width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);transition:transform .9s cubic-bezier(.65,0,.25,1),opacity .9s ease}
 #saver.on .box{transition-duration:1.8s}
 #saver video{width:100%;height:100%;filter:url(#keyAlpha);pointer-events:none}
 html[data-theme=paper] #saver video{filter:url(#keyAlpha) invert(1)}
-#saver.on video{animation:saverFloat 36s ease-in-out 1.8s infinite}
+#saver.m-float{--anim:saverFloat var(--dur) ease-in-out 1.8s infinite}
+#saver.m-drift{--anim:saverDrift calc(var(--dur) / 2) ease-in-out 1.8s infinite alternate}
+#saver.m-breathe{--anim:saverBreathe calc(var(--dur) / 4) ease-in-out 1.8s infinite}
+#saver.m-bounce{--anim:saverBX calc(var(--dur) * .6) linear 1.8s infinite,saverBY calc(var(--dur) * .44) linear 1.8s infinite}
+#saver.on video{animation:var(--anim,none)}
 @keyframes saverFloat{0%,100%{transform:translate(0,0)}25%{transform:translate(10vw,-8vh)}50%{transform:translate(0,9vh)}75%{transform:translate(-10vw,-8vh)}}
+@keyframes saverDrift{from{transform:translate(-14vw,5vh)}to{transform:translate(14vw,-5vh)}}
+@keyframes saverBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@keyframes saverBX{0%,100%{translate:0 0}25%{translate:16vw 0}75%{translate:-16vw 0}}
+@keyframes saverBY{0%,100%{transform:translateY(0)}25%{transform:translateY(-12vh)}75%{transform:translateY(12vh)}}
 @media (min-width:1024px){
 #saver .gl{display:block;position:absolute;top:-25%;bottom:-25%;width:40%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent,#fff) 30%,transparent),transparent);animation:saverGlow 9s ease-in-out infinite alternate}
 #saver .gl.l{left:-20%}
 #saver .gl.r{right:-20%;animation-delay:-9s}
 }
+#saver.noglow .gl{display:none}
 @keyframes saverGlow{from{opacity:.35;transform:translateY(-14%) scale(.85)}to{opacity:1;transform:translateY(14%) scale(1.15)}}
-@media (prefers-reduced-motion:reduce){#saver.on video,#saver .gl{animation:none}#saver .box{transition-property:opacity}}
+#saver .sq{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 9vh);width:min(34ch,86vw);transform:translateX(-50%);text-align:center;color:var(--fg,#fff);font:300 clamp(15px,2.4vmin,22px)/1.5 var(--sans);text-wrap:balance;opacity:0;transition:opacity 1s ease;pointer-events:none;text-shadow:0 2px 20px var(--bg,#000)}
+#saver .sq.in{opacity:.9}
+#saver .sq small{display:block;margin-top:.7em;opacity:.65;font-size:.8em;letter-spacing:.04em}
+#sp .ssp{margin-top:18px}
+#sp .ssp label{display:block;margin:10px 0 6px;color:var(--muted);font:300 13px var(--sans)}
+#sp .ssp select{width:100%;min-height:44px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--fg);font:300 14px var(--sans)}
+#sp .ssp .sw{margin-top:8px}
+@media (prefers-reduced-motion:reduce){#saver.on video,#saver .gl{animation:none}#saver .box{transition-property:opacity}#saver .sq{transition-duration:.01s}}
 </style>
-<div id="saver" aria-hidden="true"><div class="sbg"><i class="gl l"></i><i class="gl r"></i></div><div class="box"><video muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback src="intro-loop.mp4"></video></div></div>
+<div id="saver" aria-hidden="true"><div class="sbg"><i class="gl l"></i><i class="gl r"></i></div><div class="box"><video muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback src="intro-loop.mp4"></video></div><div class="sq"><span class="qb"></span><small class="qa"></small></div></div>
 <script>
 (function(){
-  var IDLE=60000,el=document.getElementById('saver'),box=el.querySelector('.box'),v=el.querySelector('video'),
-      sig=document.getElementById('sig'),loop=document.getElementById('loop'),last=Date.now(),on=false,timer=0;
+  var el=document.getElementById('saver'),box=el.querySelector('.box'),v=el.querySelector('video'),
+      qe=el.querySelector('.sq'),qb=qe.querySelector('.qb'),qa=qe.querySelector('.qa'),
+      sig=document.getElementById('sig'),loop=document.getElementById('loop'),last=Date.now(),on=false,timer=0,grace=0,qt=0,qi=-1,Q=[],
+      MOT=['float','drift','breathe','bounce','still'],
+      D={enabled:true,idle_seconds:60,motion:'float',speed:5,size:70,glow:true,quote_on:true,quote_seconds:8,quote_order:'random'},S={},P={};
+  for(var k in D)S[k]=D[k];
+  try{P=JSON.parse(localStorage.getItem('gk-saver-v1'))||{}}catch(e){P={}}
+  function saveP(){try{localStorage.setItem('gk-saver-v1',JSON.stringify(P))}catch(e){}}
+  function num(x,a,b,d){x=+x;return isFinite(x)?Math.min(b,Math.max(a,Math.round(x))):d}
+  function idleMs(){return (P.delay>0?P.delay:S.idle_seconds)*1000}
+  function active(){return S.enabled&&P.off!==true}
   v.muted=true;
+
+  /* ---- settings from Supabase (config.js is already loaded above) ---- */
+  function get(path){
+    var C=window.GK_CONFIG||{};if(!C.url||!C.key)return Promise.resolve(null);
+    return fetch(C.url.replace(/\/$/,'')+'/rest/v1/'+path,{headers:{apikey:C.key,Authorization:'Bearer '+C.key}}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  }
+  function look(){
+    MOT.forEach(function(m){el.classList.remove('m-'+m)});
+    el.classList.add('m-'+S.motion);
+    el.classList.toggle('noglow',!S.glow);
+    el.style.setProperty('--sz',S.size);
+    el.style.setProperty('--dur',(180/S.speed)+'s');
+  }
+  look();
+  get('screensaver_settings?select=*&id=eq.1').then(function(rows){
+    var r=rows&&rows[0];if(!r)return;
+    S.enabled=r.enabled!==false;
+    S.idle_seconds=num(r.idle_seconds,10,3600,D.idle_seconds);
+    S.motion=MOT.indexOf(r.motion)>-1?r.motion:D.motion;
+    S.speed=num(r.speed,1,10,D.speed);
+    S.size=num(r.size,20,100,D.size);
+    S.glow=r.glow!==false;
+    S.quote_on=r.quote_on!==false;
+    S.quote_seconds=num(r.quote_seconds,3,60,D.quote_seconds);
+    S.quote_order=r.quote_order==='order'?'order':'random';
+    look();if(ui)ui.hidden=!S.enabled;
+  });
+  get('quotes?select=body,author&order=created_at.asc&limit=100').then(function(rows){
+    if(rows&&rows.length)Q=rows.filter(function(q){return q&&typeof q.body==='string'&&q.body});
+  });
+
+  /* ---- quotes: fade one in, hold, fade out, next ---- */
+  function pick(){
+    if(Q.length<2)return 0;
+    var n;do{n=Math.floor(Math.random()*Q.length)}while(n===qi);return n;
+  }
+  function qnext(){
+    clearTimeout(qt);qe.classList.remove('in');
+    if(!on||!S.quote_on||!Q.length)return;
+    qt=setTimeout(function(){
+      if(!on)return;
+      qi=S.quote_order==='order'?(qi+1)%Q.length:pick();
+      var q=Q[qi];
+      qb.textContent=q.body;qa.textContent=q.author?'— '+q.author:'';
+      qe.classList.add('in');
+      qt=setTimeout(qnext,S.quote_seconds*1000);
+    },qi<0?2400:1100);
+  }
+
   function watching(){
     return !!document.fullscreenElement||Array.prototype.some.call(document.querySelectorAll('video'),function(m){return m!==v&&!m.paused&&!m.muted});
   }
@@ -2266,7 +2340,7 @@ html[data-theme=paper] #saver video{filter:url(#keyAlpha) invert(1)}
     return 'translate('+(r.left+r.width/2-el.clientWidth/2)+'px,'+(r.top+r.height/2-el.clientHeight/2)+'px) scale('+(r.width/box.offsetWidth)+')';
   }
   function show(){
-    on=true;clearTimeout(timer);
+    on=true;clearTimeout(timer);qi=-1;
     var from=home();
     v.removeAttribute('style');
     el.classList.add('show');
@@ -2277,28 +2351,50 @@ html[data-theme=paper] #saver video{filter:url(#keyAlpha) invert(1)}
     box.style.transition='';
     el.classList.add('on');box.style.transform='';box.style.opacity=1;
     if(from)sig.style.visibility='hidden';
+    qnext();
   }
   function hide(){
-    on=false;
-    var drift=getComputedStyle(v).transform,to=home();
+    on=false;clearTimeout(qt);qe.classList.remove('in');
+    var cs=getComputedStyle(v),drift=cs.transform,shift=cs.translate,to=home();
     el.classList.remove('on');
-    v.style.transform=drift;v.offsetWidth;v.style.transition='transform .9s ease';v.style.transform='none';
+    v.style.transform=drift;v.style.translate=shift;v.offsetWidth;
+    v.style.transition='transform .9s ease,translate .9s ease';v.style.transform='none';v.style.translate='none';
     box.style.transform=to;box.style.opacity=to?1:0;
     timer=setTimeout(function(){sig.style.visibility='';el.classList.remove('show');v.pause()},950);
   }
   function act(e){
     last=Date.now();
     /* the input that wakes the screen must not also press whatever is underneath */
-    if(on){if(e.type==='keydown'){e.preventDefault();e.stopImmediatePropagation()}hide()}
+    if(on){if(Date.now()<grace)return;if(e.type==='keydown'){e.preventDefault();e.stopImmediatePropagation()}hide()}
   }
   ['pointermove','pointerdown','keydown','wheel','touchstart','touchmove'].forEach(function(t){window.addEventListener(t,act,{capture:true,passive:t!=='keydown'})});
   window.addEventListener('click',function(e){if(el.contains(e.target))e.stopImmediatePropagation()},true);
   document.addEventListener('visibilitychange',function(){last=Date.now();if(on)hide()});
   setInterval(function(){
-    if(on||document.hidden)return;
+    if(on||document.hidden||!active())return;
     if(watching()){last=Date.now();return}
-    if(Date.now()-last>=IDLE)show();
+    if(Date.now()-last>=idleMs())show();
   },1000);
+
+  /* ---- visitor controls inside the Style panel ---- */
+  var sp=document.getElementById('sp'),ui=null;
+  if(sp){
+    ui=document.createElement('div');ui.className='ssp';
+    var h=document.createElement('h2');h.textContent='Screensaver';
+    var tg=document.createElement('button'),pv=document.createElement('button'),sw=document.createElement('div'),lb=document.createElement('label'),sel=document.createElement('select');
+    tg.type=pv.type='button';sw.className='sw';
+    function paint(){var o=P.off!==true;tg.textContent='Screensaver: '+(o?'on':'off');tg.setAttribute('aria-pressed',o);sel.disabled=!o;pv.disabled=!o}
+    tg.onclick=function(){P.off=P.off===true?false:true;saveP();paint();last=Date.now()};
+    pv.textContent='Preview now';
+    pv.onclick=function(){if(on||!S.enabled)return;grace=Date.now()+1200;show()};
+    lb.textContent='Starts after';sel.id='ssdelay';lb.htmlFor='ssdelay';
+    [['','Site default'],[30,'30 seconds'],[60,'1 minute'],[120,'2 minutes'],[300,'5 minutes']].forEach(function(o){
+      var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sel.appendChild(op);
+    });
+    sel.value=P.delay>0?String(P.delay):'';
+    sel.onchange=function(){P.delay=+sel.value||0;saveP();last=Date.now()};
+    sw.append(tg,pv);ui.append(h,sw,lb,sel);sp.appendChild(ui);paint();
+  }
 })();
 </script>
 </body>

@@ -118,7 +118,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   </form>
 
   <div id="dash" hidden>
-    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="fr" aria-pressed="false">Friends</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button><button type="button" data-tab="radio" aria-pressed="false">Radio</button></div>
+    <div class="tabs"><button type="button" data-tab="updates" aria-pressed="true">Life updates</button><button type="button" data-tab="ids" aria-pressed="false">Identities</button><button type="button" data-tab="music" aria-pressed="false">Vinyl</button><button type="button" data-tab="soc" aria-pressed="false">Socials</button><button type="button" data-tab="fr" aria-pressed="false">Friends</button><button type="button" data-tab="info" aria-pressed="false">Info</button><button type="button" data-tab="proj" aria-pressed="false">Projects</button><button type="button" data-tab="map" aria-pressed="false">Map</button><button type="button" data-tab="dev" aria-pressed="false">Devices</button><button type="button" data-tab="radio" aria-pressed="false">Radio</button><button type="button" data-tab="ss" aria-pressed="false">Screensaver</button></div>
     <div id="tab-updates">
     <form id="edit">
       <label>Date<input name="happened" type="date" required></label>
@@ -322,6 +322,39 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     </form>
     <ul id="solist"></ul>
     </div>
+    <div id="tab-ss" hidden>
+    <h2>Screensaver</h2>
+    <form id="ssform">
+      <label class="chk"><input type="checkbox" name="enabled"> Screensaver is on for visitors</label>
+      <label>Starts after this many seconds without activity (10 to 3600)<input name="idle" type="number" min="10" max="3600" value="60"></label>
+      <label>Logo motion
+        <select name="motion">
+          <option value="float">Float (slow loop around the screen)</option>
+          <option value="drift">Drift (sweeps side to side)</option>
+          <option value="bounce">Bounce (wanders across the whole screen)</option>
+          <option value="breathe">Breathe (stays put and pulses)</option>
+          <option value="still">Still (centred, no movement)</option>
+        </select>
+      </label>
+      <label>Speed (1 slow, 10 fast)<input name="speed" type="range" min="1" max="10" value="5"></label>
+      <label>Logo size (20 small, 100 huge)<input name="size" type="range" min="20" max="100" value="70"></label>
+      <label class="chk"><input type="checkbox" name="glow"> Soft glow at the sides (wide screens only)</label>
+      <label class="chk"><input type="checkbox" name="quoteon"> Show quotes</label>
+      <label>Seconds each quote stays (3 to 60)<input name="qsecs" type="number" min="3" max="60" value="8"></label>
+      <label>Quote order
+        <select name="qorder"><option value="random">Random</option><option value="order">In the order I added them</option></select>
+      </label>
+      <small>Visitors can still switch the screensaver off or pick their own delay in the Style panel. To test: open the site, then Style, then Preview now.</small>
+      <button class="main" id="sssave">Save screensaver</button>
+    </form>
+    <h2>Quotes</h2>
+    <form id="qform">
+      <label>Quote (up to 300 characters)<textarea name="qbody" rows="3" maxlength="300" required></textarea></label>
+      <label>Who said it (optional)<input name="qauthor" maxlength="80"></label>
+      <div class="row"><button class="main" id="qsave">Add quote</button><button type="button" id="qcancel" hidden>Cancel edit</button></div>
+    </form>
+    <ul id="qlist"></ul>
+    </div>
     <p style="margin-top:24px" class="row"><button type="button" class="out">Sign out</button></p>
   </div>
 </main>
@@ -366,7 +399,7 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     var s=ok(await db.auth.getSession()).session;
     if(!s){show(login);return}
     var level=ok(await db.auth.mfa.getAuthenticatorAssuranceLevel());
-    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await rdLoad();rdReset();await dvLoad();dvReset();await mpLoad();mpReset();await frLoad();frReset();return load()}
+    if(level.currentLevel==='aal2'){show(dash);reset();bump();await fontLoad();await idLoad();idReset();await trLoad();await soLoad();soReset();await ifLoad();ifReset();await pjLoad();pjReset();await rdLoad();rdReset();await dvLoad();dvReset();await mpLoad();mpReset();await frLoad();frReset();await ssLoad();qReset();return load()}
     var f=ok(await db.auth.mfa.listFactors());
     $('enroll').hidden=true;
     if(f.totp.length)factor=f.totp[0].id;
@@ -740,6 +773,48 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
     });
   }
 
+  /* ---------- screensaver ---------- */
+  var ssf=$('ssform'),qf=$('qform'),qRows=[],qEd=null;
+  function clamp(x,a,b,d){x=parseInt(x,10);return isFinite(x)?Math.min(b,Math.max(a,x)):d}
+  async function ssLoad(){
+    var r=ok(await db.from('screensaver_settings').select('*').eq('id',1))[0],e=ssf.elements;
+    if(r){e.enabled.checked=r.enabled;e.idle.value=r.idle_seconds;e.motion.value=r.motion;e.speed.value=r.speed;e.size.value=r.size;e.glow.checked=r.glow;e.quoteon.checked=r.quote_on;e.qsecs.value=r.quote_seconds;e.qorder.value=r.quote_order}
+    else{e.enabled.checked=e.glow.checked=e.quoteon.checked=true}
+    await qLoad();
+  }
+  run(ssf,async function(){
+    var e=ssf.elements;
+    var row={id:1,enabled:e.enabled.checked,idle_seconds:clamp(e.idle.value,10,3600,60),motion:e.motion.value,speed:clamp(e.speed.value,1,10,5),size:clamp(e.size.value,20,100,70),glow:e.glow.checked,quote_on:e.quoteon.checked,quote_seconds:clamp(e.qsecs.value,3,60,8),quote_order:e.qorder.value,updated_at:new Date().toISOString()};
+    var saved=ok(await db.from('screensaver_settings').upsert(row).select());
+    if(!saved.length)throw new Error('Not saved.');
+    say('Saved. Visitors get the new look the next time the page loads.');await ssLoad();
+  });
+  function qReset(){qEd=null;qf.reset();$('qsave').textContent='Add quote';$('qcancel').hidden=true}
+  $('qcancel').onclick=qReset;
+  run(qf,async function(){
+    var row={body:qf.elements.qbody.value.trim(),author:qf.elements.qauthor.value.trim()};
+    if(!row.body)throw new Error('Write the quote first.');
+    var t=db.from('quotes');
+    var saved=ok(await (qEd?t.update(row).eq('id',qEd):t.insert(row)).select());
+    if(!saved.length)throw new Error('Not saved.');
+    say(qEd?'Quote updated.':'Quote added.');qReset();await qLoad();
+  });
+  async function qLoad(){
+    qRows=ok(await db.from('quotes').select('*').order('created_at',{ascending:true}).order('id',{ascending:true}));
+    var list=$('qlist');list.textContent='';
+    if(!qRows.length)list.appendChild(el('small','No quotes yet. The screensaver shows only the logo until you add one.'));
+    qRows.forEach(function(q){
+      var li=document.createElement('li'),row=el('div',''),e=el('button','Edit'),d=el('button','Delete');
+      row.className='row';e.type=d.type='button';
+      e.onclick=function(){qReset();qEd=q.id;qf.elements.qbody.value=q.body;qf.elements.qauthor.value=q.author||'';$('qsave').textContent='Save changes';$('qcancel').hidden=false;qf.scrollIntoView({behavior:'smooth'})};
+      d.onclick=async function(){
+        if(!confirm('Delete this quote?'))return;
+        try{var gone=ok(await db.from('quotes').delete().eq('id',q.id).select());if(!gone.length)throw new Error('Not deleted.');if(qEd===q.id)qReset();say('Deleted.');await qLoad()}catch(x){say(x.message)}
+      };
+      row.append(e,d);li.append(el('strong','\u201c'+q.body+'\u201d'),q.author?el('small','\u2014 '+q.author):el('small',''),row);list.appendChild(li);
+    });
+  }
+
   /* ---------- info card ---------- */
   var ifRows=[],ifEd=null,ff=$('ifform');
   function ifReset(){
@@ -1082,10 +1157,10 @@ details.mf .mfh{display:block;color:#fff;margin-top:18px;font-size:15px}
   document.querySelectorAll('.tabs button').forEach(function(b){
     b.onclick=function(){
       document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-      ['updates','ids','music','soc','fr','info','proj','map','dev','radio'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
+      ['updates','ids','music','soc','fr','info','proj','map','dev','radio','ss'].forEach(function(t){$('tab-'+t).hidden=b.dataset.tab!==t});say('');if(b.dataset.tab==='map')mpShow();
     };
   });
-  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';$('frlist').textContent='';reset();show(login);say(t)}
+  async function out(t){await db.auth.signOut();clearTimeout(idle);$('list').textContent='';$('idlist').textContent='';$('fontlist').textContent='';$('trlist').textContent='';$('solist').textContent='';$('iflist').textContent='';$('pjlist').textContent='';$('dvlist').textContent='';$('mplist').textContent='';$('frlist').textContent='';$('qlist').textContent='';reset();show(login);say(t)}
   document.querySelectorAll('.out').forEach(function(b){b.onclick=function(){out('Signed out.')}});
   function bump(){clearTimeout(idle);if(!dash.hidden)idle=setTimeout(function(){out('Signed out after 15 minutes of inactivity.')},9e5)}
   ['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,bump)});
