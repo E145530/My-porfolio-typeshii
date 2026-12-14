@@ -2229,32 +2229,70 @@ body.entered #rdbtn{display:grid}#rdbtn svg{width:22px;height:22px;fill:none;str
   paint();
 })();
 </script>
-<!-- idle screensaver: after 1 minute without input, only the loop logo is shown -->
+<!-- idle screensaver: after 1 minute without input, the loop logo glides from its place on the page to the centre -->
 <style>
-#saver{position:fixed;inset:0;z-index:2147483647;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:none;touch-action:none;opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
-#saver.on{opacity:1;visibility:visible;transition:opacity 1.2s ease}
-#saver video{width:min(70vmin,520px);aspect-ratio:1;filter:url(#keyAlpha);pointer-events:none;animation:saverX 23s ease-in-out infinite alternate,saverY 17s ease-in-out infinite alternate}
-@keyframes saverX{from{translate:-12vw 0}to{translate:12vw 0}}
-@keyframes saverY{from{transform:translateY(-12vh)}to{transform:translateY(12vh)}}
-@media (prefers-reduced-motion:reduce){#saver video{animation:none}}
+#saver{position:fixed;inset:0;z-index:2147483647;overflow:hidden;cursor:none;touch-action:none;visibility:hidden}
+#saver.show{visibility:visible}
+#saver .sbg{position:absolute;inset:0;background:var(--bg,#000);opacity:0;transition:opacity .9s ease}
+#saver.on .sbg{opacity:1;transition-duration:1.6s}
+#saver .gl{display:none}
+#saver .box{position:absolute;left:50%;top:50%;--s:min(70vmin,520px);width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);transition:transform .9s cubic-bezier(.65,0,.25,1),opacity .9s ease}
+#saver.on .box{transition-duration:1.8s}
+#saver video{width:100%;height:100%;filter:url(#keyAlpha);pointer-events:none}
+html[data-theme=paper] #saver video{filter:url(#keyAlpha) invert(1)}
+#saver.on video{animation:saverFloat 36s ease-in-out 1.8s infinite}
+@keyframes saverFloat{0%,100%{transform:translate(0,0)}25%{transform:translate(10vw,-8vh)}50%{transform:translate(0,9vh)}75%{transform:translate(-10vw,-8vh)}}
+@media (min-width:1024px){
+#saver .gl{display:block;position:absolute;top:-25%;bottom:-25%;width:40%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent,#fff) 30%,transparent),transparent);animation:saverGlow 9s ease-in-out infinite alternate}
+#saver .gl.l{left:-20%}
+#saver .gl.r{right:-20%;animation-delay:-9s}
+}
+@keyframes saverGlow{from{opacity:.35;transform:translateY(-14%) scale(.85)}to{opacity:1;transform:translateY(14%) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){#saver.on video,#saver .gl{animation:none}#saver .box{transition-property:opacity}}
 </style>
-<div id="saver" aria-hidden="true"><video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback src="intro-loop.mp4"></video></div>
+<div id="saver" aria-hidden="true"><div class="sbg"><i class="gl l"></i><i class="gl r"></i></div><div class="box"><video muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback src="intro-loop.mp4"></video></div></div>
 <script>
 (function(){
-  var IDLE=60000,el=document.getElementById('saver'),v=el.querySelector('video'),last=Date.now(),on=false;
+  var IDLE=60000,el=document.getElementById('saver'),box=el.querySelector('.box'),v=el.querySelector('video'),
+      sig=document.getElementById('sig'),loop=document.getElementById('loop'),last=Date.now(),on=false,timer=0;
   v.muted=true;
   function watching(){
     return !!document.fullscreenElement||Array.prototype.some.call(document.querySelectorAll('video'),function(m){return m!==v&&!m.paused&&!m.muted});
   }
-  function show(){on=true;el.classList.add('on');var p=v.play();if(p&&p.catch)p.catch(function(){})}
-  function hide(){on=false;el.classList.remove('on');setTimeout(function(){if(!on)v.pause()},400)}
+  /* transform that puts the screensaver logo exactly over the page logo, or '' if that logo isn't on screen */
+  function home(){
+    var r=sig.getBoundingClientRect(),c=getComputedStyle(sig);
+    if(+c.opacity<.5||!r.width||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)return '';
+    return 'translate('+(r.left+r.width/2-el.clientWidth/2)+'px,'+(r.top+r.height/2-el.clientHeight/2)+'px) scale('+(r.width/box.offsetWidth)+')';
+  }
+  function show(){
+    on=true;clearTimeout(timer);
+    var from=home();
+    v.removeAttribute('style');
+    el.classList.add('show');
+    box.style.transition='none';box.style.transform=from;box.style.opacity=from?1:0;
+    try{v.currentTime=loop.currentTime}catch(e){}
+    var p=v.play();if(p&&p.catch)p.catch(function(){});
+    box.offsetWidth;
+    box.style.transition='';
+    el.classList.add('on');box.style.transform='';box.style.opacity=1;
+    if(from)sig.style.visibility='hidden';
+  }
+  function hide(){
+    on=false;
+    var drift=getComputedStyle(v).transform,to=home();
+    el.classList.remove('on');
+    v.style.transform=drift;v.offsetWidth;v.style.transition='transform .9s ease';v.style.transform='none';
+    box.style.transform=to;box.style.opacity=to?1:0;
+    timer=setTimeout(function(){sig.style.visibility='';el.classList.remove('show');v.pause()},950);
+  }
   function act(e){
     last=Date.now();
     /* the input that wakes the screen must not also press whatever is underneath */
     if(on){if(e.type==='keydown'){e.preventDefault();e.stopImmediatePropagation()}hide()}
   }
   ['pointermove','pointerdown','keydown','wheel','touchstart','touchmove'].forEach(function(t){window.addEventListener(t,act,{capture:true,passive:t!=='keydown'})});
-  window.addEventListener('click',function(e){if(e.target===el)e.stopImmediatePropagation()},true);
+  window.addEventListener('click',function(e){if(el.contains(e.target))e.stopImmediatePropagation()},true);
   document.addEventListener('visibilitychange',function(){last=Date.now();if(on)hide()});
   setInterval(function(){
     if(on||document.hidden)return;
